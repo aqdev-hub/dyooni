@@ -2,7 +2,6 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/l10n/generated/app_localizations.dart';
@@ -22,11 +21,17 @@ import '../../../logic/transactions/transfer_logic.dart';
 import '../../widgets/shared/amount_calculator_dialog.dart';
 import '../../widgets/shared/amount_in_words.dart';
 import '../../widgets/shared/app_popup.dart';
-import '../../widgets/shared/app_screen_chrome.dart';
+import '../../widgets/shared/modal_header_bar.dart';
 import '../../widgets/shared/app_snackbar.dart';
 import '../../widgets/shared/currency_picker_sheet.dart';
 import '../../widgets/shared/labeled_field.dart';
 import '../../widgets/shared/validated_field.dart';
+
+/// Opens the transfer form as a popup centred over the current screen.
+Future<void> showTransferPopup(BuildContext context, Account account) => showAppPopup<void>(
+      context: context,
+      builder: (_) => AppPopupFrame(maxWidth: 400, height: 640, child: TransferScreen(account: account)),
+    );
 
 /// "تحويل": moves an amount between this account and another one. It saves TWO linked entries
 /// (see [buildTransferLegs]) — a debit on the sender and a credit on the receiver — so both
@@ -139,7 +144,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
       await ref.read(transactionsProvider.notifier).addTransfer(legs);
       if (!mounted) return;
       AppSnackBar.showSuccess(context, l10n.transferSuccess);
-      context.pop();
+      Navigator.of(context).pop();
     } catch (_) {
       if (mounted) AppSnackBar.showError(context, l10n.unexpectedError);
     } finally {
@@ -214,11 +219,16 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           ),
         );
 
-    return AppScaffold(
-      body: SafeArea(
-        child: Column(
+    return Column(
           children: [
-            AppHeaderBar(title: l10n.transferTitle),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+              child: ModalHeaderBar(
+                title: l10n.transferTitle,
+                icon: Icons.swap_horiz_rounded,
+                onIconTap: () => FocusScope.of(context).unfocus(),
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(14),
@@ -336,8 +346,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
               ),
             ),
           ],
-        ),
-      ),
     );
   }
 }

@@ -2,7 +2,7 @@ name: dyooni
 description: >
   تطبيق تسجيل وإدارة الديون بالصوت والنص — Hybrid architecture, Riverpod state management.
 publish_to: "none"
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -157,7 +157,6 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   excel_plus: ^2.20.0
-  vosk_flutter_service: ^0.1.2
   http: ^1.6.0
   archive: ^4.0.9
 

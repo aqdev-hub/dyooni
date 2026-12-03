@@ -43,8 +43,9 @@ class AppBackButton extends StatelessWidget {
   }
 }
 
-/// The single header of every popup (dialog, sheet, "add …" form): a navy rounded bar with
-/// the gold back arrow at the start, the centred gold [title], and a gold [icon] at the end.
+/// The single header of every popup (dialog, sheet, "add …" form), as designed: only the [title]
+/// sits on a navy, softly rounded plate with gold text; the gold back arrow (start) and the gold
+/// [icon] (end) have NO background — they sit directly on the popup's surface.
 ///
 /// Dynamic parts: [title] and [icon] (what this popup is about). Fixed part: the arrow.
 /// [onClose] defaults to popping the popup; [onIconTap] makes the icon tappable (e.g. to hide the
@@ -60,18 +61,19 @@ class ModalHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gold = context.voicePalette.headerGold;
-    final iconWidget = Icon(icon, size: 30, color: gold);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      decoration: BoxDecoration(
-        color: context.shellColors.headerBottom,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
-      ),
-      child: Row(
-        children: [
-          AppBackButton(onPressed: onClose),
-          Expanded(
+    final iconWidget = Icon(icon, size: 32, color: gold);
+    return Row(
+      children: [
+        AppBackButton(onPressed: onClose),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: context.shellColors.headerBottom,
+              borderRadius: BorderRadius.circular(9),
+              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
+            ),
             child: Text(
               title,
               textAlign: TextAlign.center,
@@ -80,15 +82,16 @@ class ModalHeaderBar extends StatelessWidget {
               style: AppTextStyles.button(context).copyWith(color: gold, fontWeight: FontWeight.w800, fontSize: 18),
             ),
           ),
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: onIconTap == null
-                ? Center(child: iconWidget)
-                : IconButton(icon: iconWidget, onPressed: onIconTap),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 6),
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: onIconTap == null
+              ? Center(child: iconWidget)
+              : IconButton(padding: EdgeInsets.zero, icon: iconWidget, onPressed: onIconTap),
+        ),
+      ],
     );
   }
 }

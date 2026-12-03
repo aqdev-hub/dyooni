@@ -53,9 +53,31 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
     return b != null && DateTime.now().isBefore(b);
   }
 
+  // The text last examined, so one entry is never checked twice (the listener also fires for
+  // cursor moves). Reset whenever the field is emptied.
+  String _lastChecked = '';
+
+  /// Listening to the controller (not only `onChanged`) means EVERY change of the typed text —
+  /// however the keyboard delivers it — reaches the check. The check itself runs after the
+  /// current input event finishes, so unlocking never happens in the middle of the keyboard's
+  /// own callback.
+  void _onControllerChanged() {
+    final value = _controller.text;
+    if (value.isEmpty) {
+      _lastChecked = '';
+      return;
+    }
+    if (value == _lastChecked) return;
+    _lastChecked = value;
+    scheduleMicrotask(() {
+      if (mounted && _controller.text == value) _onPasswordChanged(value);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _controller.addListener(_onControllerChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometric());
   }
 
@@ -300,7 +322,6 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                             focusedBorder: UnderlineInputBorder(
                                 borderSide: BorderSide(color: _showWrong ? AppColors.error : shell.accent, width: 2)),
                           ),
-                          onChanged: _onPasswordChanged,
                           onSubmitted: (_) => _attemptLogin(),
                         ),
                       ),

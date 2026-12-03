@@ -34,6 +34,7 @@ import '../../../logic/settings/personal_data_provider.dart';
 import '../../../logic/transactions/transactions_provider.dart';
 import '../../widgets/accounts/account_action_icon_row.dart';
 import '../../widgets/shared/app_popup.dart';
+import '../transactions/transfer_screen.dart';
 import '../../widgets/shared/app_screen_chrome.dart';
 import '../../widgets/shared/modal_header_bar.dart';
 import '../../widgets/accounts/account_auto_message_dialog.dart';
@@ -644,7 +645,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                           case 'report':
                             unawaited(_openReportsSheet(context, ref, l10n, transactions));
                           case 'transfer':
-                            unawaited(context.push('/transfer', extra: account));
+                            unawaited(showTransferPopup(context, account));
                           case 'share':
                             unawaited(shareApp(ref.read(localeProvider).languageCode, l10n));
                           case 'rate':
@@ -683,7 +684,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 Expanded(
                   child: AccountActionIconRow(
                     onReminder: () => unawaited(showAccountRemindersSheet(context, account: account)),
-                    onTransfer: () => unawaited(context.push('/transfer', extra: account)),
+                    onTransfer: () => unawaited(showTransferPopup(context, account)),
                     onMessage: () => unawaited(
                       showAccountMessageSheet(context, account: account, transactions: transactions, currencyName: currencyName),
                     ),
