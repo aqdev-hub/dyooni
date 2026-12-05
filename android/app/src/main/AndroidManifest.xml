@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- إشعارات تذكير السداد: إذن الإظهار (أندرويد 13+) وإعادة الجدولة بعد إعادة تشغيل الجهاز. -->
@@ -23,7 +24,10 @@
          surfaces this as a real error message once the permission truly is denied — but that
          message can never fix a permission the manifest itself never declared). -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <!-- The app only READS a contact (picker, readonly). Writing contacts is never needed, and the
+         plugin's own manifest would otherwise add the permission back: remove it explicitly so the
+         store listing does not show a sensitive permission the app does not use. -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" tools:node="remove" />
     <!-- ===== جهات الاتصال — نهاية الإضافة ===== -->
     <!-- ===== النسخ الاحتياطي المحلي — بداية الإضافة =====
          مطلوب فقط لكتابة ملف .dyoonibackup مباشرة داخل Download/ديوني بدل نافذة اختيار مسار:
