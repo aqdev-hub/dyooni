@@ -147,6 +147,11 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   static const _connectTimeout = Duration(seconds: 20);
   static const _stallTimeout = Duration(seconds: 30);
 
+  /// Big models are fetched as several parallel byte ranges: a single connection is often
+  /// throttled per-connection by the host / network, and four of them are typically 2–4× faster.
+  static const _segmentCount = 4;
+  static const _minSegmentedBytes = 30 * 1024 * 1024;
+
   /// First four bytes of every ggml model: the magic number 0x67676d6c ("ggml") little-endian.
   static const _ggmlMagic = <int>[0x6c, 0x6d, 0x67, 0x67];
   static const _minModelBytes = 20 * 1024 * 1024;
@@ -154,6 +159,18 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   Future<void>? _active;
   WhisperModelOption? _target;
   bool _cancelRequested = false;
+  final Set<http.Client> _openClients = {};
+
+  http.Client _newClient() {
+    final c = http.Client();
+    _openClients.add(c);
+    return c;
+  }
+
+  void _release(http.Client c) {
+    _openClients.remove(c);
+    c.close();
+  }
 
   @override
   WhisperModelState build() {
@@ -271,7 +288,13 @@ class WhisperModelController extends Notifier<WhisperModelState> {
     final running = _active;
     if (running == null) return;
     _cancelRequested = true;
-    await running;
+    // Closing the open connections makes every pending read fail at once, so the button reacts
+    // immediately instead of waiting for the next network chunk (which can take many seconds on
+    // a slow link).
+    for (final c in _openClients.toList()) {
+      c.close();
+    }
+    await running.timeout(const Duration(seconds: 3), onTimeout: () {});
   }
 
   /// Which models are installed (valid files) and their size in bytes.
@@ -292,7 +315,13 @@ class WhisperModelController extends Notifier<WhisperModelState> {
     if (wasActive && option.engine == VoiceModelEngine.whisper) await _releaseNativeModel();
     final file = await _fileFor(option);
     final tokens = await _tokensFor(option);
-    for (final path in [file.path, '${file.path}.part', '${file.path}.size', if (tokens != null) tokens.path]) {
+    for (final path in [
+      file.path,
+      '${file.path}.part',
+      '${file.path}.size',
+      for (var i = 0; i < _segmentCount; i++) '${file.path}.part.seg$i',
+      if (tokens != null) tokens.path,
+    ]) {
       try {
         final f = File(path);
         if (await f.exists()) await f.delete();
@@ -421,8 +450,12 @@ class WhisperModelController extends Notifier<WhisperModelState> {
       } on _DownloadCancelled {
         rethrow;
       } catch (_) {
+        if (_cancelRequested) throw const _DownloadCancelled();
         if (attempt == maxRetries) rethrow;
-        await Future<void>.delayed(Duration(seconds: (attempt * 2).clamp(2, 15)));
+        final until = DateTime.now().add(Duration(seconds: (attempt * 2).clamp(2, 15)));
+        while (DateTime.now().isBefore(until) && !_cancelRequested) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
       }
     }
   }
@@ -430,6 +463,108 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   Future<int?> _readSize(File meta) async {
     if (!await meta.exists()) return null;
     return int.tryParse((await meta.readAsString()).trim());
+  }
+
+  /// Downloads [url] as [_segmentCount] parallel byte ranges into `<part>.seg0..N` files (each one
+  /// resumable on its own), then joins them into [part]. Returns `false` — without touching
+  /// anything — when the server does not support ranges or the file is small, so the caller falls
+  /// back to the single-stream path. Throws on network trouble (the retry loop calls it again and
+  /// every segment resumes from the bytes it already has).
+  Future<bool> _downloadSegmented({
+    required Uri url,
+    required File part,
+    required File meta,
+    required void Function(int received, int? total) onProgress,
+  }) async {
+    int? total;
+    final probe = _newClient();
+    try {
+      final request = http.Request('GET', url)..headers[HttpHeaders.rangeHeader] = 'bytes=0-0';
+      final response = await probe.send(request).timeout(_connectTimeout);
+      // Only a 206 body is the single probe byte; any other answer means "no ranges" and the
+      // connection is simply closed (below) instead of downloading the whole file here.
+      if (response.statusCode != 206) return false;
+      await response.stream.drain<void>();
+      total = int.tryParse((response.headers['content-range'] ?? '').split('/').last.trim());
+    } finally {
+      _release(probe);
+    }
+    if (total == null || total < _minSegmentedBytes) return false;
+    final size = total;
+
+    await meta.writeAsString(size.toString());
+    final segLen = (size + _segmentCount - 1) ~/ _segmentCount;
+    final files = [for (var i = 0; i < _segmentCount; i++) File('${part.path}.seg$i')];
+    final starts = [for (var i = 0; i < _segmentCount; i++) i * segLen];
+    final lengths = [
+      for (var i = 0; i < _segmentCount; i++) (starts[i] >= size) ? 0 : ((starts[i] + segLen > size) ? size - starts[i] : segLen),
+    ];
+    final have = List<int>.filled(_segmentCount, 0);
+    for (var i = 0; i < _segmentCount; i++) {
+      if (await files[i].exists()) {
+        var n = await files[i].length();
+        if (n > lengths[i]) {
+          await files[i].delete();
+          n = 0;
+        }
+        have[i] = n;
+      }
+    }
+    void report() => onProgress(have.fold<int>(0, (a, b) => a + b), size);
+    report();
+
+    Future<void> fetch(int i) async {
+      if (have[i] >= lengths[i]) return;
+      final client = _newClient();
+      try {
+        final first = starts[i] + have[i];
+        final last = starts[i] + lengths[i] - 1;
+        final request = http.Request('GET', url)..headers[HttpHeaders.rangeHeader] = 'bytes=$first-$last';
+        final response = await client.send(request).timeout(_connectTimeout);
+        if (response.statusCode != 206) {
+          throw HttpException('Server ignored the byte range (status ${response.statusCode})');
+        }
+        final sink = files[i].openWrite(mode: FileMode.append);
+        try {
+          final timed = response.stream.timeout(
+            _stallTimeout,
+            onTimeout: (s) => s.addError(TimeoutException('Download stalled — no data for 30s')),
+          );
+          await for (final chunk in timed) {
+            if (_cancelRequested) throw const _DownloadCancelled();
+            sink.add(chunk);
+            have[i] += chunk.length;
+            report();
+          }
+        } finally {
+          await sink.flush();
+          await sink.close();
+        }
+      } finally {
+        _release(client);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < _segmentCount; i++) fetch(i)]);
+    if (_cancelRequested) throw const _DownloadCancelled();
+    for (var i = 0; i < _segmentCount; i++) {
+      if (have[i] != lengths[i]) throw HttpException('Segment $i ended early (${have[i]} of ${lengths[i]} bytes)');
+    }
+
+    // Join the pieces in order into the single file the rest of the code expects.
+    if (await part.exists()) await part.delete();
+    final out = part.openWrite();
+    try {
+      for (final f in files) {
+        await out.addStream(f.openRead());
+      }
+    } finally {
+      await out.close();
+    }
+    for (final f in files) {
+      if (await f.exists()) await f.delete();
+    }
+    return true;
   }
 
   /// One download attempt. Resumes from the `.part` file with an HTTP Range request. Connecting is
@@ -447,47 +582,53 @@ class WhisperModelController extends Notifier<WhisperModelState> {
     final already = await part.exists() ? await part.length() : 0;
     onProgress(already, await _readSize(meta));
 
-    final client = http.Client();
-    try {
-      final request = http.Request('GET', url);
-      if (already > 0) request.headers[HttpHeaders.rangeHeader] = 'bytes=$already-';
-      final response = await client.send(request).timeout(_connectTimeout);
-
-      if (response.statusCode == 416) {
-        // The partial file does not fit the server's file (changed or damaged) — start over.
-        await part.delete();
-        throw HttpException('Server rejected the resume range for ${dest.uri.pathSegments.last}');
-      }
-      if (response.statusCode != 200 && response.statusCode != 206) {
-        throw HttpException('Unexpected status ${response.statusCode} downloading ${dest.uri.pathSegments.last}');
-      }
-      final resumed = response.statusCode == 206;
-      final startOffset = resumed ? already : 0;
-      if (!resumed && already > 0) await part.delete();
-
-      final reported = response.contentLength;
-      final total = reported == null ? null : reported + startOffset;
-      if (total != null) await meta.writeAsString(total.toString());
-
-      final sink = part.openWrite(mode: startOffset > 0 ? FileMode.append : FileMode.write);
-      var received = startOffset;
+    // Preferred: parallel ranges (new download, or one already started that way). A partial
+    // single-stream file keeps being resumed the old way.
+    final segmented = (already == 0) && await _downloadSegmented(url: url, part: part, meta: meta, onProgress: onProgress);
+    if (!segmented) {
+      final client = _newClient();
       try {
-        final timed = response.stream.timeout(
-          _stallTimeout,
-          onTimeout: (s) => s.addError(TimeoutException('Download stalled — no data for 30s')),
-        );
-        await for (final chunk in timed) {
-          if (_cancelRequested) throw const _DownloadCancelled();
-          sink.add(chunk);
-          received += chunk.length;
-          onProgress(received, total);
+        final request = http.Request('GET', url);
+        if (already > 0) request.headers[HttpHeaders.rangeHeader] = 'bytes=$already-';
+        final response = await client.send(request).timeout(_connectTimeout);
+
+        if (response.statusCode == 416) {
+          // The partial file does not fit the server's file (changed or damaged) — start over.
+          await part.delete();
+          throw HttpException('Server rejected the resume range for ${dest.uri.pathSegments.last}');
+        }
+        if (response.statusCode != 200 && response.statusCode != 206) {
+          throw HttpException('Unexpected status ${response.statusCode} downloading ${dest.uri.pathSegments.last}');
+        }
+        final resumed = response.statusCode == 206;
+        final startOffset = resumed ? already : 0;
+        if (!resumed && already > 0) await part.delete();
+
+        final reported = response.contentLength;
+        final total = reported == null ? null : reported + startOffset;
+        if (total != null) await meta.writeAsString(total.toString());
+
+        final sink = part.openWrite(mode: startOffset > 0 ? FileMode.append : FileMode.write);
+        var received = startOffset;
+        try {
+          final timed = response.stream.timeout(
+            _stallTimeout,
+            onTimeout: (s) => s.addError(TimeoutException('Download stalled — no data for 30s')),
+          );
+          await for (final chunk in timed) {
+            if (_cancelRequested) throw const _DownloadCancelled();
+            sink.add(chunk);
+            received += chunk.length;
+            onProgress(received, total);
+          }
+        } finally {
+          await sink.flush();
+          await sink.close();
         }
       } finally {
-        await sink.flush();
-        await sink.close();
+        _release(client);
       }
-    } finally {
-      client.close();
+
     }
 
     final expected = await _readSize(meta);

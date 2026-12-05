@@ -56,6 +56,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
   // The text last examined, so one entry is never checked twice (the listener also fires for
   // cursor moves). Reset whenever the field is emptied.
   String _lastChecked = '';
+  Timer? _poll;
 
   /// Listening to the controller (not only `onChanged`) means EVERY change of the typed text —
   /// however the keyboard delivers it — reaches the check. The check itself runs after the
@@ -78,6 +79,9 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
   void initState() {
     super.initState();
     _controller.addListener(_onControllerChanged);
+    // Safety net: if a keyboard ever changes the text without notifying (seen on some devices),
+    // this 150 ms check still catches it. It only compares two short strings.
+    _poll = Timer.periodic(const Duration(milliseconds: 150), (_) => _onControllerChanged());
     WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometric());
   }
 
@@ -118,11 +122,11 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
     widget.onUnlocked();
   }
 
-  /// Runs on every keystroke. The length is known (stored when the password was set), so:
-  ///  * the moment the typed length equals it the entry is checked — right → unlocked at once, no
-  ///    button; wrong → shake + message + field cleared, and a longer entry is impossible
-  ///    (the field is capped at that length);
-  ///  * old settings without a stored length are checked silently on every keystroke instead.
+  /// Runs for every change of the typed text — like the reference app, the password is compared
+  /// on EVERY keystroke, independent of any stored length:
+  ///  * the typed text equals the password → unlocked at once, no button;
+  ///  * the stored length is known and has been reached without a match → shake + message + the
+  ///    field is cleared (the field is capped at that length, so no longer entry is possible).
   void _onPasswordChanged(String value) {
     if (_showWrong && value.isNotEmpty) setState(() => _showWrong = false);
     if (value.isEmpty) return;
@@ -130,19 +134,13 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
       _clearField();
       return;
     }
-    final l10n = AppLocalizations.of(context)!;
     final notifier = ref.read(generalSettingsProvider.notifier);
-    final length = ref.read(generalSettingsProvider).value?.passwordLength;
-    if (length == null) {
-      if (notifier.verifyPassword(value)) _unlock(value.length);
+    if (notifier.verifyPassword(value)) {
+      _unlock(value.length);
       return;
     }
-    if (value.length < length) return;
-    if (notifier.verifyPassword(value)) {
-      _unlock(length);
-    } else {
-      _registerMiss(l10n);
-    }
+    final length = ref.read(generalSettingsProvider).value?.passwordLength;
+    if (length != null && value.length >= length) _registerMiss(AppLocalizations.of(context)!);
   }
 
   void _attemptLogin() {
@@ -247,6 +245,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
 
   @override
   void dispose() {
+    _poll?.cancel();
     _controller.dispose();
     _shake.dispose();
     _accountPasswordController.dispose();
@@ -322,6 +321,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                             focusedBorder: UnderlineInputBorder(
                                 borderSide: BorderSide(color: _showWrong ? AppColors.error : shell.accent, width: 2)),
                           ),
+                          onChanged: (_) => _onControllerChanged(),
                           onSubmitted: (_) => _attemptLogin(),
                         ),
                       ),
