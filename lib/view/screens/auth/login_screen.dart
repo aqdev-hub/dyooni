@@ -47,6 +47,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       'userDisabled' => l10n.userDisabled,
       'tooManyRequests' => l10n.tooManyRequests,
       'networkUnreachable' => l10n.networkUnreachable,
+      'socialLoginUnavailable' => l10n.socialLoginUnavailable,
       _ => l10n.unexpectedError,
     };
   }
@@ -55,6 +56,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final state = ref.read(loginControllerProvider);
     if (!mounted) return;
     if (state.hasError) {
+      // A cancelled social sign-in is the person's own choice — stay on this screen, say nothing.
+      if ((state.error as dynamic).code == 'cancelled') return;
       AppSnackBar.showError(context, _errorMessage(l10n, state.error!));
       return;
     }

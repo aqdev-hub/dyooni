@@ -4490,6 +4490,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'محاولات كثيرة خاطئة، انتظر نحو نصف دقيقة ثم حاول.'**
   String get appLockTooManyAttempts;
+
+  /// No description provided for @socialLoginUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تسجيل الدخول عبر هذه الخدمة حالياً، حاول لاحقاً أو استخدم طريقة أخرى'**
+  String get socialLoginUnavailable;
 }
 
 class _AppLocalizationsDelegate

@@ -856,5 +856,6 @@
   "appLockResetConfirm": "Confirm & remove lock",
   "appLockResetDone": "Lock removed. Set a new password in Settings.",
   "appLockResetFailed": "Couldn't verify your identity. Check the password and your connection.",
-  "appLockTooManyAttempts": "Too many wrong attempts. Wait about 30 seconds and try again."
+  "appLockTooManyAttempts": "Too many wrong attempts. Wait about 30 seconds and try again.",
+  "socialLoginUnavailable": "Sign-in with this service is unavailable right now. Try later or use another method"
 }

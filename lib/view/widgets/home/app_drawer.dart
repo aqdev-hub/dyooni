@@ -103,7 +103,10 @@ class AppDrawer extends ConsumerWidget {
       // Intentionally swallowed — Firebase's own auth state is the actual source of truth here,
       // and we still navigate below regardless of what happened in the other sign-out calls.
     }
-    if (context.mounted) context.go('/login');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      context.go('/login');
+    }
   }
 
   /// A real route is pushed; [LegalLinks.privacyRouteMarker] opens the hosted privacy policy in

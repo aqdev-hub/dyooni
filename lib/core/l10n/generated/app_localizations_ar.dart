@@ -2343,4 +2343,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appLockTooManyAttempts => 'محاولات كثيرة خاطئة، انتظر نحو نصف دقيقة ثم حاول.';
+
+  @override
+  String get socialLoginUnavailable => 'تعذّر تسجيل الدخول عبر هذه الخدمة حالياً، حاول لاحقاً أو استخدم طريقة أخرى';
 }

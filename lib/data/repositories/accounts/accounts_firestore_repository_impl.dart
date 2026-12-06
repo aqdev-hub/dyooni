@@ -85,9 +85,13 @@ class AccountsFirestoreRepositoryImpl implements AccountsRepository {
   Stream<List<Account>> watchAccounts() async* {
     await _migrateOnce();
     yield await _legacy.getAll();
-    await for (final cloudAccounts in _cloud.watchAll()) {
-      yield await _mergeCloudSnapshot(cloudAccounts);
-    }
+    // Cloud errors (signed out mid-stream, permission, offline) must never replace the
+    // already-yielded local data with an error screen — local data stays authoritative.
+    try {
+      await for (final cloudAccounts in _cloud.watchAll()) {
+        yield await _mergeCloudSnapshot(cloudAccounts);
+      }
+    } catch (_) {}
   }
 
   @override

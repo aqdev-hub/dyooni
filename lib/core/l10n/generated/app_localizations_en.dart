@@ -2358,4 +2358,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appLockTooManyAttempts => 'Too many wrong attempts. Wait about 30 seconds and try again.';
+
+  @override
+  String get socialLoginUnavailable => 'Sign-in with this service is unavailable right now. Try later or use another method';
 }
