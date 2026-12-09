@@ -9,7 +9,7 @@ import 'package:whisper_ggml/whisper_ggml.dart' show Whisper, WhisperModel;
 /// Sample rate Whisper expects and the recorder captures at. Whisper is trained on 16 kHz mono.
 const whisperSampleRate = 16000;
 
-const _fastConformerBase = 'https://github.com/OmarrGhorab/openbot-personal/releases/download/models-fastconformer-ar-v1';
+const _fastConformerBase = 'https://huggingface.co/krut42/voice-fastconformer-ar-ctc-int8/resolve/main';
 
 /// Which runtime executes a model file.
 enum VoiceModelEngine { whisper, sherpa }
@@ -32,7 +32,7 @@ enum WhisperModelOption {
   /// sherpa-onnx. Built for Arabic, not a general multilingual model, and decodes a short clip in
   /// a fraction of a second instead of Whisper's fixed 30-second window. Hosted as a release asset
   /// of a third-party repository — see [_fastConformerBase]; mirror it before publishing the app.
-  arabicFast('arabic_fast', 'fastconformer-ar-int8.onnx', 132, engine: VoiceModelEngine.sherpa);
+  arabicFast('arabic_fast', 'fastconformer-ar-int8.onnx', 166, engine: VoiceModelEngine.sherpa);
 
   const WhisperModelOption(this.id, this.fileName, this.approxMegabytes, {this.engine = VoiceModelEngine.whisper});
 
@@ -49,7 +49,7 @@ enum WhisperModelOption {
   Uri? get tokensUrl => engine == VoiceModelEngine.sherpa ? Uri.parse('$_fastConformerBase/tokens.txt') : null;
   String? get tokensFileName => engine == VoiceModelEngine.sherpa ? 'fastconformer-ar-tokens.txt' : null;
 
-  /// Smallest believable size of the main file (real FastConformer int8 file: 131.5 MB).
+  /// Smallest believable size of the main file (published file: 173,888,072 bytes ≈ 166 MiB).
   int get minBytes => engine == VoiceModelEngine.sherpa ? 100 * 1024 * 1024 : 20 * 1024 * 1024;
 
   static WhisperModelOption? fromId(String? id) {
