@@ -75,10 +75,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return AppPopup(
           title: l10n.deleteAccountConfirmTitle,
           icon: Icons.delete_outline_rounded,
-          child: Text(
-            multiple ? l10n.deleteSelectedAccountsConfirmBody : l10n.deleteAccountConfirmBody,
-            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
-          ),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -86,6 +82,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(
+            multiple ? l10n.deleteSelectedAccountsConfirmBody : l10n.deleteAccountConfirmBody,
+            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
+          ),
         );
       },
     );

@@ -414,7 +414,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         return AppPopup(
           title: l10n.deleteTransactionConfirmTitle,
           icon: Icons.delete_outline_rounded,
-          child: Text(l10n.deleteTransactionConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -422,6 +421,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.deleteTransactionConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );

@@ -113,10 +113,6 @@ class WhisperModelsScreen extends ConsumerWidget {
         return AppPopup(
           title: l10n.whisperModelDeleteTitle,
           icon: Icons.delete_outline_rounded,
-          child: Text(
-            lastOne ? '${l10n.whisperModelDeleteBody}\n\n${l10n.whisperModelDeleteLastNote}' : l10n.whisperModelDeleteBody,
-            style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary),
-          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -127,6 +123,10 @@ class WhisperModelsScreen extends ConsumerWidget {
               child: Text(l10n.whisperModelDelete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(
+            lastOne ? '${l10n.whisperModelDeleteBody}\n\n${l10n.whisperModelDeleteLastNote}' : l10n.whisperModelDeleteBody,
+            style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary),
+          ),
         );
       },
     );

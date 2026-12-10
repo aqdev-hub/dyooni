@@ -78,6 +78,19 @@ class _AmountCalculatorDialogState extends State<_AmountCalculatorDialog> {
     return AppPopup(
       title: l10n.calculatorTitle,
       icon: Icons.calculate_outlined,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final value = _evaluate(_expression) ?? double.tryParse(_expression);
+            Navigator.of(context).pop(value);
+          },
+          child: Text(l10n.calculatorApply),
+        ),
+      ],
       child: SizedBox(
         width: 310,
         child: Column(
@@ -119,19 +132,6 @@ class _AmountCalculatorDialogState extends State<_AmountCalculatorDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            final value = _evaluate(_expression) ?? double.tryParse(_expression);
-            Navigator.of(context).pop(value);
-          },
-          child: Text(l10n.calculatorApply),
-        ),
-      ],
     );
   }
 }

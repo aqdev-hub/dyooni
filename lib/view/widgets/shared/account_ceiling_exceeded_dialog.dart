@@ -22,14 +22,6 @@ Future<bool> showAccountCeilingExceededDialog(
       return AppPopup(
         title: l10n.ceilingExceededTitle,
         icon: Icons.error_outline_rounded,
-        child: Text(
-          l10n.ceilingExceededBody(
-            ceiling.toStringAsFixed(0),
-            debitLabel,
-            projectedDebitBalance.toStringAsFixed(0),
-          ),
-          style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary),
-        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -41,6 +33,14 @@ Future<bool> showAccountCeilingExceededDialog(
             child: Text(l10n.ceilingExceededRaiseButton),
           ),
         ],
+        child: Text(
+          l10n.ceilingExceededBody(
+            ceiling.toStringAsFixed(0),
+            debitLabel,
+            projectedDebitBalance.toStringAsFixed(0),
+          ),
+          style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary),
+        ),
       );
     },
   );

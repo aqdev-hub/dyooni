@@ -28,6 +28,25 @@ Future<void> showUpdateDialog(BuildContext context, WidgetRef ref, UpdateDecisio
       child: AppPopup(
         title: l10n.updateAvailableTitle,
         icon: Icons.system_update_alt_rounded,
+        actions: [
+          if (!forced)
+            TextButton(
+              onPressed: () {
+                ref.read(updateServiceProvider).dismiss(release);
+                Navigator.of(ctx).pop();
+              },
+              child: Text(l10n.updateLater, style: TextStyle(color: shell.textSecondary)),
+            ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: shell.accent, foregroundColor: shell.headerBottom),
+            onPressed: () async {
+              try {
+                await launchWebPage(Uri.parse(release.url ?? AppLinks.shareUrl('ar')));
+              } catch (_) {}
+            },
+            child: Text(l10n.updateNow, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,25 +75,6 @@ Future<void> showUpdateDialog(BuildContext context, WidgetRef ref, UpdateDecisio
             ],
           ],
         ),
-        actions: [
-          if (!forced)
-            TextButton(
-              onPressed: () {
-                ref.read(updateServiceProvider).dismiss(release);
-                Navigator.of(ctx).pop();
-              },
-              child: Text(l10n.updateLater, style: TextStyle(color: shell.textSecondary)),
-            ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: shell.accent, foregroundColor: shell.headerBottom),
-            onPressed: () async {
-              try {
-                await launchWebPage(Uri.parse(release.url ?? AppLinks.shareUrl('ar')));
-              } catch (_) {}
-            },
-            child: Text(l10n.updateNow, style: const TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ],
       ),
     ),
   );

@@ -60,6 +60,18 @@ class _ImageSourceDialogState extends State<_ImageSourceDialog> {
     return AppPopup(
       title: l10n.imageOptionsTitle,
       icon: Icons.photo_camera_outlined,
+      actions: [
+        TextButton(
+          onPressed: _picking ? null : () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _picking ? null : _confirm,
+          child: _picking
+              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(l10n.confirm),
+        ),
+      ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         // `RadioListTile.groupValue`/`.onChanged` are deprecated on newer Flutter — the group's
@@ -102,18 +114,6 @@ class _ImageSourceDialogState extends State<_ImageSourceDialog> {
           ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _picking ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: _picking ? null : _confirm,
-          child: _picking
-              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(l10n.confirm),
-        ),
-      ],
     );
   }
 }

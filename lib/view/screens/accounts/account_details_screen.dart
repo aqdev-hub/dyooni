@@ -114,7 +114,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         return AppPopup(
           title: l10n.deleteAccountConfirmTitle,
           icon: Icons.delete_outline_rounded,
-          child: Text(l10n.deleteAccountConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -122,6 +121,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.deleteAccountConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -146,7 +146,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         return AppPopup(
           title: l10n.deleteTransactionConfirmTitle,
           icon: Icons.delete_outline_rounded,
-          child: Text(l10n.deleteTransactionConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -154,6 +153,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.deleteTransactionConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -176,7 +176,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         return AppPopup(
           title: l10n.deleteTransactionConfirmTitle,
           icon: Icons.delete_outline_rounded,
-          child: Text(l10n.deleteSelectedTransactionsConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -184,6 +183,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.deleteSelectedTransactionsConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -261,7 +261,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         return AppPopup(
           title: l10n.transferEntryTitle,
           icon: Icons.swap_horiz_rounded,
-          child: Text(l10n.transferEntryBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             if (allowEdit)
@@ -274,6 +273,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               child: Text(l10n.transferDeleteBoth, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.transferEntryBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );

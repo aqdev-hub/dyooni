@@ -56,13 +56,13 @@ class _VoiceCommandScreenState extends ConsumerState<VoiceCommandScreen> {
       builder: (dialogContext) => AppPopup(
         title: l10n.voiceInfoTitle,
         icon: Icons.info_outline_rounded,
-        child: Text(l10n.voiceInfoBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(l10n.confirm, style: TextStyle(color: shell.accent)),
           ),
         ],
+        child: Text(l10n.voiceInfoBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
       ),
     );
   }

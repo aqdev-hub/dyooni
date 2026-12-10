@@ -274,12 +274,6 @@ class _ValueRow extends StatelessWidget {
         return AppPopup(
           title: label,
           icon: Icons.edit_outlined,
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-            decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder()),
-          ),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.cancel, style: TextStyle(color: d.textSecondary))),
             TextButton(
@@ -287,6 +281,12 @@ class _ValueRow extends StatelessWidget {
               child: Text(l10n.saveButton, style: TextStyle(color: d.accent, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder()),
+          ),
         );
       },
     );

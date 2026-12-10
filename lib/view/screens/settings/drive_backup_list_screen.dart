@@ -162,6 +162,17 @@ class _DriveRestoreConfirmDialogState extends State<_DriveRestoreConfirmDialog> 
     return AppPopup(
       title: l10n.localBackupRestoreConfirmTitle,
       icon: Icons.restore_rounded,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: isReplace ? AppColors.error : shell.accent),
+          onPressed: () => Navigator.of(context).pop(_mode),
+          child: Text(isReplace ? l10n.localBackupModeReplace : l10n.localBackupModeMerge),
+        ),
+      ],
       child: SingleChildScrollView(
         child: RadioGroup<RestoreMode>(
           groupValue: _mode,
@@ -205,17 +216,6 @@ class _DriveRestoreConfirmDialogState extends State<_DriveRestoreConfirmDialog> 
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: isReplace ? AppColors.error : shell.accent),
-          onPressed: () => Navigator.of(context).pop(_mode),
-          child: Text(isReplace ? l10n.localBackupModeReplace : l10n.localBackupModeMerge),
-        ),
-      ],
     );
   }
 }

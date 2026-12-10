@@ -113,7 +113,6 @@ Future<void> _confirmLogout(BuildContext context, WidgetRef ref, AppLocalization
       return AppPopup(
         title: l10n.logoutConfirmTitle,
         icon: Icons.logout_rounded,
-        child: Text(l10n.logoutConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -124,6 +123,7 @@ Future<void> _confirmLogout(BuildContext context, WidgetRef ref, AppLocalization
             child: Text(l10n.drawerLogout, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
           ),
         ],
+        child: Text(l10n.logoutConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
       );
     },
   );
@@ -319,6 +319,16 @@ class _EditNameDialogState extends State<_EditNameDialog> {
     return AppPopup(
       title: l10n.profileEditName,
       icon: Icons.edit_outlined,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
+        ),
+        TextButton(
+          onPressed: _submit,
+          child: Text(l10n.profileSave, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
+        ),
+      ],
       child: Form(
         key: _formKey,
         child: TextFormField(
@@ -334,16 +344,6 @@ class _EditNameDialogState extends State<_EditNameDialog> {
           onFieldSubmitted: (_) => _submit(),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
-        ),
-        TextButton(
-          onPressed: _submit,
-          child: Text(l10n.profileSave, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
-        ),
-      ],
     );
   }
 

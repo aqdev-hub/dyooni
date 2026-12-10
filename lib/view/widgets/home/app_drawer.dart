@@ -47,7 +47,6 @@ class AppDrawer extends ConsumerWidget {
       builder: (dialogContext) => AppPopup(
         title: l10n.exportAllDataTitle,
         icon: Icons.save_alt_rounded,
-        child: Text(l10n.exportAllDataBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -58,6 +57,7 @@ class AppDrawer extends ConsumerWidget {
             child: Text(l10n.exportAllDataConfirm, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
           ),
         ],
+        child: Text(l10n.exportAllDataBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
       ),
     );
     if (confirmed != true || !context.mounted) return;
@@ -77,7 +77,6 @@ class AppDrawer extends ConsumerWidget {
         return AppPopup(
           title: l10n.logoutConfirmTitle,
           icon: Icons.logout_rounded,
-          child: Text(l10n.logoutConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -88,6 +87,7 @@ class AppDrawer extends ConsumerWidget {
               child: Text(l10n.drawerLogout, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.logoutConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );

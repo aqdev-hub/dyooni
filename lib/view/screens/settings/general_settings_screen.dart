@@ -66,10 +66,6 @@ class _GeneralSettingsScreenState extends ConsumerState<GeneralSettingsScreen> {
           return AppPopup(
             title: l10n.generalSettingsDisablePasswordConfirmTitle,
             icon: Icons.lock_open_rounded,
-            child: Text(
-              l10n.generalSettingsDisablePasswordConfirmBody,
-              style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
-            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -80,6 +76,10 @@ class _GeneralSettingsScreenState extends ConsumerState<GeneralSettingsScreen> {
                 child: Text(l10n.generalSettingsDisableAction, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
               ),
             ],
+            child: Text(
+              l10n.generalSettingsDisablePasswordConfirmBody,
+              style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
+            ),
           );
         },
       );
@@ -99,12 +99,6 @@ class _GeneralSettingsScreenState extends ConsumerState<GeneralSettingsScreen> {
         return AppPopup(
           title: isCredit ? l10n.generalSettingsEditCreditLabelTitle : l10n.generalSettingsEditDebitLabelTitle,
           icon: Icons.edit_outlined,
-          child: TextField(
-            controller: controller,
-            textAlign: TextAlign.center,
-            autofocus: true,
-            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textPrimary),
-          ),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             FilledButton(
@@ -113,6 +107,12 @@ class _GeneralSettingsScreenState extends ConsumerState<GeneralSettingsScreen> {
               child: Text(l10n.saveButton),
             ),
           ],
+          child: TextField(
+            controller: controller,
+            textAlign: TextAlign.center,
+            autofocus: true,
+            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textPrimary),
+          ),
         );
       },
     );
@@ -144,10 +144,6 @@ class _GeneralSettingsScreenState extends ConsumerState<GeneralSettingsScreen> {
         return AppPopup(
           title: l10n.generalSettingsAnnualClosingConfirmTitle,
           icon: Icons.event_available_outlined,
-          child: Text(
-            l10n.generalSettingsAnnualClosingConfirmBody,
-            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
-          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -159,6 +155,10 @@ class _GeneralSettingsScreenState extends ConsumerState<GeneralSettingsScreen> {
               child: Text(l10n.generalSettingsAnnualClosingConfirmContinue),
             ),
           ],
+          child: Text(
+            l10n.generalSettingsAnnualClosingConfirmBody,
+            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
+          ),
         );
       },
     );
@@ -575,6 +575,17 @@ class _SetPasswordDialogState extends State<_SetPasswordDialog> {
     return AppPopup(
       title: l10n.generalSettingsSetPasswordTitle,
       icon: Icons.lock_outline_rounded,
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: shell.accent),
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            Navigator.of(context).pop(_passwordController.text);
+          },
+          child: Text(l10n.saveButton),
+        ),
+      ],
       child: Form(
         key: _formKey,
         child: Column(
@@ -610,17 +621,6 @@ class _SetPasswordDialogState extends State<_SetPasswordDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary))),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: shell.accent),
-          onPressed: () {
-            if (!_formKey.currentState!.validate()) return;
-            Navigator.of(context).pop(_passwordController.text);
-          },
-          child: Text(l10n.saveButton),
-        ),
-      ],
     );
   }
 }

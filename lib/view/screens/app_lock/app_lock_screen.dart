@@ -33,8 +33,9 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
   bool _biometricTried = false;
   bool _biometricFailed = false;
 
-  // Wrong tries made with the button / keyboard "done" (typing a number never counts — it is
-  // checked silently on every keystroke). Five misses pause the button for 30 s.
+  // A wrong try is only ever counted when the person presses the button / keyboard "done" —
+  // typing never counts as a miss (a CORRECT entry unlocks at once, a wrong one just waits).
+  // Five misses pause entry for 30 s.
   int _failedAttempts = 0;
   DateTime? _blockedUntil;
 
@@ -47,6 +48,11 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
   // A short horizontal shake + a red line tell the person a full-length entry was wrong.
   late final AnimationController _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
   bool _showWrong = false;
+
+  // Bumped after every miss so the text field is rebuilt with a brand-new keyboard connection.
+  // Clearing only the controller left some keyboards holding the old wrong entry in their own
+  // buffer, which they re-sent on the next key — the "stuck on the failed password" bug.
+  int _fieldGeneration = 0;
 
   bool get _isBlocked {
     final b = _blockedUntil;
@@ -99,7 +105,11 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
     }
   }
 
-  void _clearField() => _controller.value = TextEditingValue.empty;
+  void _clearField() {
+    _lastChecked = '';
+    _controller.value = const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0));
+    _fieldGeneration++;
+  }
 
   /// Counts a miss; five misses pause entry for 30 s. Shared by typing and the button so neither
   /// path can be used to guess without limit.
@@ -116,31 +126,14 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
     setState(() => _showWrong = true);
   }
 
-  void _unlock(int length) {
-    // Old settings do not carry the length yet: learn it now so the next unlock is automatic.
-    unawaited(ref.read(generalSettingsProvider.notifier).rememberPasswordLength(length));
-    widget.onUnlocked();
-  }
-
-  /// Runs for every change of the typed text — like the reference app, the password is compared
-  /// on EVERY keystroke, independent of any stored length:
+  /// Runs for every change of the typed text, but ONLY to recognise the correct password:
   ///  * the typed text equals the password → unlocked at once, no button;
-  ///  * the stored length is known and has been reached without a match → shake + message + the
-  ///    field is cleared (the field is capped at that length, so no longer entry is possible).
+  ///  * anything else → nothing happens (no check, no limit on length): a wrong entry is judged
+  ///    only when the person presses the button / "done", see [_attemptLogin].
   void _onPasswordChanged(String value) {
     if (_showWrong && value.isNotEmpty) setState(() => _showWrong = false);
-    if (value.isEmpty) return;
-    if (_isBlocked) {
-      _clearField();
-      return;
-    }
-    final notifier = ref.read(generalSettingsProvider.notifier);
-    if (notifier.verifyPassword(value)) {
-      _unlock(value.length);
-      return;
-    }
-    final length = ref.read(generalSettingsProvider).value?.passwordLength;
-    if (length != null && value.length >= length) _registerMiss(AppLocalizations.of(context)!);
+    if (value.isEmpty || _isBlocked) return;
+    if (ref.read(generalSettingsProvider.notifier).verifyPassword(value)) widget.onUnlocked();
   }
 
   void _attemptLogin() {
@@ -150,8 +143,9 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
       return;
     }
     final text = _controller.text;
+    if (text.isEmpty) return;
     if (ref.read(generalSettingsProvider.notifier).verifyPassword(text)) {
-      _unlock(text.length);
+      widget.onUnlocked();
       return;
     }
     _registerMiss(l10n);
@@ -259,7 +253,6 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
     final settings = ref.watch(generalSettingsProvider).value;
     final passwordEnabled = settings?.passwordEnabled ?? false;
     final biometricEnabled = settings?.biometricEnabled ?? false;
-    final passwordLength = settings?.passwordLength;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -299,9 +292,10 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                       child: SizedBox(
                         width: 220,
                         child: TextField(
+                          key: ValueKey(_fieldGeneration),
                           controller: _controller,
                           obscureText: true,
-                          autofocus: !biometricEnabled,
+                          autofocus: !biometricEnabled || _fieldGeneration > 0,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.done,
                           textAlign: TextAlign.center,
@@ -310,9 +304,8 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                           autocorrect: false,
                           enableIMEPersonalizedLearning: false,
                           autofillHints: null,
-                          inputFormatters: [
-                            if (passwordLength != null) LengthLimitingTextInputFormatter(passwordLength),
-                          ],
+                          // Generous cap only (no relation to the real password length).
+                          inputFormatters: [LengthLimitingTextInputFormatter(64)],
                           style: AppTextStyles.title(context).copyWith(color: shell.textPrimary, letterSpacing: 8),
                           decoration: InputDecoration(
                             counterText: '',

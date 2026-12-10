@@ -207,7 +207,6 @@ class _CategoryEditorDialogState extends ConsumerState<_CategoryEditorDialog> {
         return AppPopup(
           title: l10n.delete,
           icon: Icons.delete_outline_rounded,
-          child: Text(l10n.categoryDeleteConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -215,6 +214,7 @@ class _CategoryEditorDialogState extends ConsumerState<_CategoryEditorDialog> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.categoryDeleteConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -248,18 +248,6 @@ class _CategoryEditorDialogState extends ConsumerState<_CategoryEditorDialog> {
     return AppPopup(
       title: existing == null ? l10n.categoryAddTitle : l10n.categoryEditTitle,
       icon: Icons.category_outlined,
-      child: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 24,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _save(),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        style: AppTextStyles.body(context).copyWith(color: shell.textPrimary),
-        decoration: InputDecoration(labelText: l10n.categoryNameLabel, errorText: _error, counterText: ''),
-      ),
       actions: [
         if (existing != null && !existing.isGeneral)
           TextButton(
@@ -275,6 +263,18 @@ class _CategoryEditorDialogState extends ConsumerState<_CategoryEditorDialog> {
           child: Text(l10n.saveButton, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
         ),
       ],
+      child: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 24,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _save(),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        style: AppTextStyles.body(context).copyWith(color: shell.textPrimary),
+        decoration: InputDecoration(labelText: l10n.categoryNameLabel, errorText: _error, counterText: ''),
+      ),
     );
   }
 }

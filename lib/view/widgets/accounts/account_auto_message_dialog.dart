@@ -71,6 +71,16 @@ class _AccountAutoDialogState extends ConsumerState<_AccountAutoDialog> {
     return AppPopup(
       title: l10n.autoAccountTitle(widget.account.name),
       icon: Icons.sms_outlined,
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary))),
+        TextButton(
+          onPressed: () async {
+            await ref.read(accountAutoMessagesProvider.notifier).setFor(widget.account.id, AccountAutoMessage(mode: _mode, channel: _channel));
+            if (context.mounted) Navigator.of(context).pop();
+          },
+          child: Text(l10n.saveButton, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
+        ),
+      ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,16 +112,6 @@ class _AccountAutoDialogState extends ConsumerState<_AccountAutoDialog> {
           ),
         ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary))),
-        TextButton(
-          onPressed: () async {
-            await ref.read(accountAutoMessagesProvider.notifier).setFor(widget.account.id, AccountAutoMessage(mode: _mode, channel: _channel));
-            if (context.mounted) Navigator.of(context).pop();
-          },
-          child: Text(l10n.saveButton, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
-        ),
-      ],
     );
   }
 }

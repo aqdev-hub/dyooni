@@ -96,6 +96,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       builder: (dialogContext) => AppPopup(
         title: l10n.forgotPasswordDialogTitle,
         icon: Icons.lock_reset_rounded,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(emailController.text.trim()),
+            child: Text(l10n.sendResetLink, style: const TextStyle(color: AppColors.gold)),
+          ),
+        ],
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,16 +123,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(emailController.text.trim()),
-            child: Text(l10n.sendResetLink, style: const TextStyle(color: AppColors.gold)),
-          ),
-        ],
       ),
     );
 

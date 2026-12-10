@@ -182,7 +182,6 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
         return AppPopup(
           title: l10n.delete,
           icon: Icons.delete_outline_rounded,
-          child: Text(l10n.currencyDeleteConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -190,6 +189,7 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.currencyDeleteConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -219,6 +219,21 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
     return AppPopup(
       title: existing == null ? l10n.currencyAddTitle : l10n.currencyEditTitle,
       icon: Icons.currency_exchange_rounded,
+      actions: [
+        if (existing != null)
+          TextButton(
+            onPressed: _busy ? null : _delete,
+            child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
+          ),
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
+        ),
+        TextButton(
+          onPressed: _busy ? null : _save,
+          child: Text(l10n.saveButton, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
+        ),
+      ],
       child: TextField(
         controller: _controller,
         autofocus: true,
@@ -235,21 +250,6 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
           counterText: '',
         ),
       ),
-      actions: [
-        if (existing != null)
-          TextButton(
-            onPressed: _busy ? null : _delete,
-            child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
-          ),
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
-        ),
-        TextButton(
-          onPressed: _busy ? null : _save,
-          child: Text(l10n.saveButton, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
-        ),
-      ],
     );
   }
 }

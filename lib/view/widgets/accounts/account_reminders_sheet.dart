@@ -113,7 +113,6 @@ class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
       builder: (dialogContext) => AppPopup(
         title: l10n.reminderDeleteConfirm,
         icon: Icons.delete_outline_rounded,
-        child: const SizedBox.shrink(),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary))),
           TextButton(
@@ -121,6 +120,7 @@ class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
             child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
           ),
         ],
+        child: const SizedBox.shrink(),
       ),
     );
     if (ok != true || !mounted) return;

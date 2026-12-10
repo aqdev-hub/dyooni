@@ -242,6 +242,20 @@ class _PasswordSetupDialogState extends State<_PasswordSetupDialog> {
     return AppPopup(
       title: l10n.localBackupSetPasswordTitle,
       icon: Icons.lock_outline_rounded,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: shell.accent),
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            Navigator.of(context).pop(_passwordController.text.trim());
+          },
+          child: Text(l10n.confirm),
+        ),
+      ],
       child: Form(
         key: _formKey,
         child: Column(
@@ -281,20 +295,6 @@ class _PasswordSetupDialogState extends State<_PasswordSetupDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: shell.accent),
-          onPressed: () {
-            if (!_formKey.currentState!.validate()) return;
-            Navigator.of(context).pop(_passwordController.text.trim());
-          },
-          child: Text(l10n.confirm),
-        ),
-      ],
     );
   }
 }
@@ -330,6 +330,20 @@ class _RestoreOptionsDialogState extends State<_RestoreOptionsDialog> {
     return AppPopup(
       title: l10n.localBackupRestoreConfirmTitle,
       icon: Icons.restore_rounded,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: isReplace ? AppColors.error : shell.accent),
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            Navigator.of(context).pop((_passwordController.text.trim(), _mode));
+          },
+          child: Text(isReplace ? l10n.localBackupModeReplace : l10n.localBackupModeMerge),
+        ),
+      ],
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -395,20 +409,6 @@ class _RestoreOptionsDialogState extends State<_RestoreOptionsDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: isReplace ? AppColors.error : shell.accent),
-          onPressed: () {
-            if (!_formKey.currentState!.validate()) return;
-            Navigator.of(context).pop((_passwordController.text.trim(), _mode));
-          },
-          child: Text(isReplace ? l10n.localBackupModeReplace : l10n.localBackupModeMerge),
-        ),
-      ],
     );
   }
 }
