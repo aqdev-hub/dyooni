@@ -1,6 +1,8 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show StreamSubscription, unawaited;
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/l10n/generated/app_localizations.dart';
 import 'core/routes/app_router.dart';
+import 'core/session/user_data_scope.dart';
 import 'core/theme/app_theme.dart';
 import 'data/models/general_settings.dart';
 import 'firebase_options.dart';
@@ -28,13 +31,65 @@ Future<void> main() async {
   FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true);
 
   final prefs = await SharedPreferences.getInstance();
+  // Make the on-device data match whoever is signed in BEFORE anything reads it.
+  await UserDataScope.switchTo(prefs, FirebaseAuth.instance.currentUser?.uid);
 
-  runApp(
-    ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+  runApp(SessionRoot(prefs: prefs));
+}
+
+/// Owns the Riverpod scope and RESTARTS it whenever a different person signs in or out, so no
+/// in-memory state (accounts, settings, lock state, router …) of the previous person can survive
+/// into the next session. Together with [UserDataScope] (the on-device copy) this is what keeps
+/// two accounts on the same phone completely separate.
+class SessionRoot extends StatefulWidget {
+  const SessionRoot({required this.prefs, super.key});
+  final SharedPreferences prefs;
+
+  @override
+  State<SessionRoot> createState() => _SessionRootState();
+}
+
+class _SessionRootState extends State<SessionRoot> {
+  StreamSubscription<User?>? _subscription;
+  String? _uid = FirebaseAuth.instance.currentUser?.uid;
+  int _session = 0;
+  Future<void> _queue = Future.value();
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = FirebaseAuth.instance.authStateChanges().listen((user) {
+      // Chained so two quick changes can never interleave their data moves.
+      _queue = _queue.then((_) => _onUser(user?.uid));
+    });
+  }
+
+  Future<void> _onUser(String? uid) async {
+    if (uid == _uid) return;
+    _uid = uid;
+    try {
+      // The previous person's payment reminders must stop firing on this phone; the next
+      // person's are scheduled again when their Home screen loads (RemindersController.syncAll).
+      await FlutterLocalNotificationsPlugin().cancelAll();
+    } catch (_) {}
+    await UserDataScope.switchTo(widget.prefs, uid);
+    if (mounted) setState(() => _session++);
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProviderScope(
+      key: ValueKey(_session),
+      overrides: [sharedPreferencesProvider.overrideWithValue(widget.prefs)],
       child: const App(),
-    ),
-  );
+    );
+  }
 }
 
 class App extends ConsumerStatefulWidget {
