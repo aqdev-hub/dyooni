@@ -9,7 +9,7 @@ import 'package:whisper_ggml/whisper_ggml.dart' show Whisper, WhisperModel;
 /// Sample rate Whisper expects and the recorder captures at. Whisper is trained on 16 kHz mono.
 const whisperSampleRate = 16000;
 
-const _fastConformerBase = 'https://huggingface.co/krut42/voice-fastconformer-ar-ctc-int8/resolve/main';
+const _fastConformerBase = 'https://github.com/aqdev-hub/dyooni/releases/download/models-fastconformer-ar-v1';
 
 /// Which runtime executes a model file.
 enum VoiceModelEngine { whisper, sherpa }
@@ -30,8 +30,9 @@ enum WhisperModelOption {
 
   /// EXPERIMENTAL: NVIDIA FastConformer for Arabic (CTC, int8 ONNX, CC-BY-4.0) run through
   /// sherpa-onnx. Built for Arabic, not a general multilingual model, and decodes a short clip in
-  /// a fraction of a second instead of Whisper's fixed 30-second window. Hosted as a release asset
-  /// of a third-party repository — see [_fastConformerBase]; mirror it before publishing the app.
+  /// a fraction of a second instead of Whisper's fixed 30-second window. Hosted as assets of the
+  /// project's own GitHub release `models-fastconformer-ar-v1` — see [_fastConformerBase] and
+  /// release/MODEL_MIRROR.md (upload steps + attribution).
   arabicFast('arabic_fast', 'fastconformer-ar-int8.onnx', 166, engine: VoiceModelEngine.sherpa);
 
   const WhisperModelOption(this.id, this.fileName, this.approxMegabytes, {this.engine = VoiceModelEngine.whisper});

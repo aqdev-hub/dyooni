@@ -1108,7 +1108,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get whisperOptionArabicFastSubtitle =>
-      'حجمه نحو 132 ميجابايت — نموذج NVIDIA FastConformer المصمّم للعربية (CC-BY-4.0). جرّبه وقارنه بغيره';
+      'حجمه نحو 166 ميجابايت — نموذج NVIDIA FastConformer المصمّم للعربية (CC-BY-4.0). جرّبه وقارنه بغيره';
 
   @override
   String get whisperOptionAccurateSubtitle =>

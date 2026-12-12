@@ -1118,7 +1118,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whisperOptionArabicFastSubtitle =>
-      'About 132 MB — NVIDIA FastConformer built for Arabic (CC-BY-4.0). Try it and compare';
+      'About 166 MB — NVIDIA FastConformer built for Arabic (CC-BY-4.0). Try it and compare';
 
   @override
   String get whisperOptionAccurateSubtitle =>

@@ -2189,7 +2189,7 @@ abstract class AppLocalizations {
   /// No description provided for @whisperOptionArabicFastSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'حجمه نحو 132 ميجابايت — نموذج NVIDIA FastConformer المصمّم للعربية (CC-BY-4.0). جرّبه وقارنه بغيره'**
+  /// **'حجمه نحو 166 ميجابايت — نموذج NVIDIA FastConformer المصمّم للعربية (CC-BY-4.0). جرّبه وقارنه بغيره'**
   String get whisperOptionArabicFastSubtitle;
 
   /// No description provided for @whisperOptionAccurateSubtitle.
