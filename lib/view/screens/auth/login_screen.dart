@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/feature_flags.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -226,13 +227,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onPressed: isLoading ? null : _submitWithGoogle,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SocialLoginButton(
-                          provider: SocialProvider.facebook,
-                          onPressed: isLoading ? null : _submitWithFacebook,
+                      if (FeatureFlags.facebookLoginEnabled) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SocialLoginButton(
+                            provider: SocialProvider.facebook,
+                            onPressed: isLoading ? null : _submitWithFacebook,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 24),
