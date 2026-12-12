@@ -45,6 +45,7 @@ class TransactionsFirestoreRepositoryImpl implements TransactionsRepository {
       attachmentPath: transaction.attachmentPath,
       voiceRecording: transaction.voiceRecording,
       updatedAt: DateTime.now(),
+      transferId: transaction.transferId,
     );
     final current = await _legacy.getAll();
     final index = current.indexWhere((value) => value.id == stamped.id);
@@ -83,9 +84,13 @@ class TransactionsFirestoreRepositoryImpl implements TransactionsRepository {
   Stream<List<Transaction>> watchTransactions() async* {
     await _migrateOnce();
     yield await _legacy.getAll();
-    await for (final cloudTransactions in _cloud.watchAll()) {
-      yield await _mergeCloudSnapshot(cloudTransactions);
-    }
+    // Cloud errors (signed out mid-stream, permission, offline) must never replace the
+    // already-yielded local data with an error screen — local data stays authoritative.
+    try {
+      await for (final cloudTransactions in _cloud.watchAll()) {
+        yield await _mergeCloudSnapshot(cloudTransactions);
+      }
+    } catch (_) {}
   }
 
   @override

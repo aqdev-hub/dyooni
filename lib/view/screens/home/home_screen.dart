@@ -8,18 +8,29 @@ import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shell_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/voice_palette.dart';
 import '../../../data/models/account.dart';
 import '../../../data/models/currency_type.dart';
 import '../../../logic/accounts/accounts_provider.dart';
 import '../../../logic/accounts/currency_accounts_provider.dart';
+import '../../../logic/accounts/home_arrangement.dart';
+import '../../../logic/transactions/transactions_provider.dart';
+import '../../../data/models/transaction.dart';
 import '../../../logic/categories/categories_provider.dart';
 import '../../../data/models/category_type.dart';
 import '../../../logic/currencies/currencies_provider.dart';
+import '../../../logic/reminders/reminders_provider.dart';
 import '../../../logic/settings/general_settings_provider.dart';
 import '../../../logic/settings/drive_backup_controller.dart';
 import '../../widgets/home/account_list_tile.dart';
+import '../../widgets/shared/app_popup.dart';
+import '../../widgets/shared/app_screen_chrome.dart';
+import '../../widgets/shared/main_bottom_nav.dart';
 import '../../widgets/home/app_drawer.dart';
 import '../../widgets/home/bottom_summary_bar.dart';
+import '../../widgets/home/home_arrange_sheet.dart';
+import '../../../logic/updates/update_service.dart';
+import '../../widgets/settings/update_dialog.dart';
 import '../../widgets/shared/app_snackbar.dart';
 import '../../widgets/shared/currency_picker_sheet.dart';
 import '../../widgets/shared/entity_actions_sheet.dart';
@@ -36,27 +47,19 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _searchController = TextEditingController();
   String _query = '';
-  bool _voiceSheetOpen = false;
 
-  Future<void> _openAddAccount() => showDialog<void>(
+  Future<void> _openAddAccount() => showAppPopup<void>(
         context: context,
         barrierColor: Colors.black54,
-        builder: (_) => Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 54),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          child: const SizedBox(
-            width: 340,
-            height: 540,
-            child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(12)), child: AddAccountScreen()),
-          ),
+        builder: (_) => const AppPopupFrame(
+          maxWidth: 400,
+          height: 540,
+          child: AddAccountScreen(),
         ),
       );
 
-  Future<void> _openVoiceScreen({required bool bluetoothMode}) async {
-    setState(() => _voiceSheetOpen = true);
-    await context.push('/voice', extra: bluetoothMode);
-    if (mounted) setState(() => _voiceSheetOpen = false);
-  }
+  Future<void> _openVoiceScreen({required bool bluetoothMode}) =>
+      context.push<void>('/voice', extra: bluetoothMode);
 
   void _cancelSelection() {
     ref.read(accountSelectionModeProvider.notifier).state = false;
@@ -65,18 +68,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _confirmDeleteAccounts(Set<String> ids, {required bool multiple}) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppPopup<bool>(
       context: context,
       builder: (dialogContext) {
         final dShell = dialogContext.shellColors;
-        return AlertDialog(
-          backgroundColor: dShell.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text(l10n.deleteAccountConfirmTitle, style: AppTextStyles.title(dialogContext).copyWith(color: dShell.textPrimary)),
-          content: Text(
-            multiple ? l10n.deleteSelectedAccountsConfirmBody : l10n.deleteAccountConfirmBody,
-            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
-          ),
+        return AppPopup(
+          title: l10n.deleteAccountConfirmTitle,
+          icon: Icons.delete_outline_rounded,
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -84,6 +82,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(
+            multiple ? l10n.deleteSelectedAccountsConfirmBody : l10n.deleteAccountConfirmBody,
+            style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary),
+          ),
         );
       },
     );
@@ -102,20 +104,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _openEditAccount(Account account) {
-    showDialog<void>(
+    showAppPopup<void>(
       context: context,
       barrierColor: Colors.black54,
-      builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: SizedBox(
-          width: 340,
-          height: 540,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            child: AddAccountScreen(existingAccount: account),
-          ),
-        ),
+      builder: (_) => AppPopupFrame(
+        maxWidth: 400,
+        height: 540,
+        child: AddAccountScreen(existingAccount: account),
       ),
     );
   }
@@ -148,6 +143,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // DriveBackupController.build() itself, but this extra try/catch is what stops a failure
     // from ever surfacing as an unhandled Future error in this screen's own zone.
     unawaited(_checkDriveBackupSilently());
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_checkForUpdate()));
+  }
+
+  /// Once-a-day "a new version exists" check; every failure is silent (offline is normal).
+  Future<void> _checkForUpdate() async {
+    try {
+      final decision = await ref.read(updateServiceProvider).checkOnStartup();
+      if (decision == null || !mounted) return;
+      await showUpdateDialog(context, ref, decision);
+    } catch (_) {}
   }
 
   Future<void> _checkDriveBackupSilently() async {
@@ -157,6 +162,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // See DriveBackupController's doc comment — a background Drive check must never surface
       // an error to the person.
     }
+  }
+
+  bool _remindersSynced = false;
+
+  /// Once accounts are loaded: (1) top up the scheduled reminder notifications once per launch,
+  /// (2) if a notification was tapped, open that account. The tap is kept pending until the
+  /// accounts exist, so a cold start from a notification still lands on the right screen.
+  void _onAccountsReady(List<Account> accounts) {
+    if (!mounted) return;
+    if (!_remindersSynced) {
+      _remindersSynced = true;
+      final l10n = AppLocalizations.of(context);
+      if (l10n != null) {
+        unawaited(ref.read(remindersProvider.notifier).syncAll(l10n).catchError((_) {}));
+      }
+    }
+    final pending = ref.read(pendingNotificationAccountProvider);
+    if (pending == null) return;
+    final match = accounts.where((a) => a.id == pending);
+    ref.read(pendingNotificationAccountProvider.notifier).state = null;
+    if (match.isEmpty) return;
+    unawaited(context.push('/account-details', extra: match.first));
   }
 
   @override
@@ -194,8 +221,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final selectedIds = ref.watch(selectedAccountIdsProvider);
     final pinMatches = ref.watch(generalSettingsProvider).value?.pinMatchingAccountsOnSearch ?? true;
 
-    return Scaffold(
-      backgroundColor: shell.background,
+    // Sort + balance-state filter (the sheet behind the "ترتيب" label and the 3-dot menu). The
+    // search below then works on this arranged list.
+    final sort = ref.watch(homeSortProvider);
+    final statusFilter = ref.watch(homeStatusFilterProvider);
+    final arrangementActive = isHomeArrangementActive(sort, statusFilter);
+    final lastActivity = <String, DateTime>{};
+    for (final t in ref.watch(transactionsProvider).value ?? const <Transaction>[]) {
+      final seen = lastActivity[t.accountId];
+      if (seen == null || t.date.isAfter(seen)) lastActivity[t.accountId] = t.date;
+    }
+    final arranged = arrangeAccounts(
+      accounts: categoryFiltered,
+      sort: sort,
+      status: statusFilter,
+      balanceOf: (a) => ref.watch(accountCurrencyBalanceProvider((accountId: a.id, currency: currencyId))),
+      lastActivityOf: (a) => lastActivity[a.id],
+    );
+
+    ref.listen<AsyncValue<List<Account>>>(accountsProvider, (_, next) {
+      final list = next.value;
+      if (list != null) _onAccountsReady(list);
+    });
+    ref.listen<String?>(pendingNotificationAccountProvider, (_, next) {
+      final list = ref.read(accountsProvider).value;
+      if (next != null && list != null) _onAccountsReady(list);
+    });
+
+    return AppScaffold(
       drawer: const AppDrawer(),
       body: SafeArea(
         child: Column(
@@ -233,7 +286,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Row(
                 children: [
                   Text(
-                    '(${summary.count})',
+                    '(${arrangementActive ? arranged.length : summary.count})',
                     style: AppTextStyles.body(context).copyWith(color: shell.textPrimary, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(width: 6),
@@ -271,19 +324,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    l10n.homeSortNewest,
-                    style: AppTextStyles.bodySecondary(context).copyWith(color: shell.textSecondary),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => unawaited(showHomeArrangeSheet(context)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.homeSortPrefix(homeSortName(l10n, sort)),
+                            style: AppTextStyles.bodySecondary(context).copyWith(color: arrangementActive ? shell.accent : shell.textSecondary),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(Icons.sort_rounded, size: 18, color: arrangementActive ? shell.accent : shell.textSecondary),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.sort_rounded, size: 18, color: shell.textSecondary),
                 ],
               ),
             ),
             Expanded(
               child: accountsAsync.when(
                 data: (_) {
-                  final filtered = _visibleAccounts(categoryFiltered, pinMatches);
+                  final filtered = _visibleAccounts(arranged, pinMatches);
 
                   return RefreshIndicator(
                     onRefresh: () => ref.refresh(accountsProvider.future),
@@ -306,7 +371,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         : ListView(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
                             children: [
-                              for (final account in filtered.reversed)
+                              for (final account in filtered)
                                 AccountListTile(
                                   account: account,
                                   currencyId: currencyId,
@@ -335,10 +400,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               addTooltip: l10n.homeAddAccount,
               currencyName: currencyName,
             ),
-            _HomeBottomNav(
+            MainBottomNav(
+              activeTab: MainNavTab.home,
+              onHome: () {},
               onVoice: () => _openVoiceScreen(bluetoothMode: false),
               onVoiceLongPress: () => _openVoiceScreen(bluetoothMode: true),
-              voiceActive: _voiceSheetOpen,
               onReports: () => context.push('/reports'),
             ),
           ],
@@ -416,9 +482,9 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              Builder(builder: (context) => IconButton(icon: Icon(Icons.menu_rounded, color: shell.accent, size: 21), onPressed: () => Scaffold.of(context).openDrawer())),
+              Builder(builder: (context) => IconButton(icon: Icon(Icons.menu_rounded, color: context.voicePalette.headerGold, size: 28), onPressed: () => Scaffold.of(context).openDrawer())),
               const SizedBox(width: 6),
-              Text(title, style: AppTextStyles.body(context).copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+              Text(title, style: AppTextStyles.title(context).copyWith(color: context.voicePalette.headerGold, fontWeight: FontWeight.w800)),
               const SizedBox(width: 12),
               Expanded(
                 child: Container(
@@ -457,110 +523,14 @@ class _Header extends StatelessWidget {
                 icon: Icon(Icons.more_vert_rounded, color: shell.accent),
                 color: shell.surface,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: shell.border)),
-                onSelected: (_) => AppSnackBar.showError(context, l10n.comingSoonMessage),
+                onSelected: (_) => unawaited(showHomeArrangeSheet(context)),
                 itemBuilder: (context) => [
-                  PopupMenuItem(value: 'sort', child: Text(l10n.homeSortNewest, style: TextStyle(color: shell.textPrimary))),
+                  PopupMenuItem(value: 'arrange', child: Text(l10n.homeArrangeTitle, style: TextStyle(color: shell.textPrimary))),
                 ],
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// New persistent bottom navigation, placed under BottomSummaryBar: Home / Voice / Reports, each
-/// opening its own screen. "Home" is deliberately non-navigating and shown as the active tab —
-/// there's no separate route to push to that isn't this very screen, so it behaves like the
-/// current tab in any standard bottom-nav bar rather than being a dead tap target.
-class _HomeBottomNav extends StatelessWidget {
-  const _HomeBottomNav({
-    required this.onVoice,
-    required this.onVoiceLongPress,
-    required this.voiceActive,
-    required this.onReports,
-  });
-
-  final VoidCallback onVoice;
-  final VoidCallback onVoiceLongPress;
-  final bool voiceActive;
-  final VoidCallback onReports;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final shell = context.shellColors;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: shell.headerBottom,
-        border: Border(top: BorderSide(color: shell.border)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: _NavItem(icon: Icons.home_rounded, label: l10n.navHome, active: true, onTap: () {}),
-          ),
-          Expanded(
-            child: _NavItem(
-              icon: Icons.mic_none_rounded,
-              assetIcon: 'assets/icons/voice_mic.png',
-              label: l10n.navVoice,
-              active: voiceActive,
-              onTap: onVoice,
-              onLongPress: onVoiceLongPress,
-            ),
-          ),
-          Expanded(
-            child: _NavItem(icon: Icons.picture_as_pdf_outlined, label: l10n.reportsTitle, active: false, onTap: onReports),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.label, required this.active, required this.onTap, this.onLongPress, this.assetIcon});
-  final IconData icon;
-
-  /// When set, drawn instead of [icon] (which remains the fallback if the file is missing).
-  final String? assetIcon;
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final shell = context.shellColors;
-    final color = active ? shell.accent : Colors.white70;
-    return InkWell(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (assetIcon != null)
-              Opacity(
-                opacity: active ? 1 : 0.75,
-                child: Image.asset(
-                  assetIcon!,
-                  height: 24,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(icon, size: 22, color: color),
-                ),
-              )
-            else
-              Icon(icon, size: 22, color: color),
-            const SizedBox(height: 2),
-            Text(label, style: AppTextStyles.bodySecondary(context).copyWith(color: color, fontSize: 11)),
-          ],
-        ),
       ),
     );
   }

@@ -75,10 +75,12 @@ class AuthRepositoryImpl implements AuthRepository {
       // Firebase account above was already created successfully, the account exists but won't be
       // findable by phone until the person signs in with email at least once and this batch adds
       // a retry — no silent data loss of the account itself, just of the phone shortcut.
-      if (phone.trim().isNotEmpty) {
+      final uid = credential.user?.uid;
+      if (phone.trim().isNotEmpty && uid != null) {
         await _userDirectory.savePhoneMapping(
           normalizedPhone: normalizePhoneForLookup(phone),
           email: email,
+          uid: uid,
         );
       }
       // TODO(flutter-architect): persist phone + names to a Firestore `users/{uid}` document once
@@ -101,7 +103,9 @@ class AuthRepositoryImpl implements AuthRepository {
       // sign-in itself had used. That mismatch is a very plausible cause of unreliable Google
       // sign-in behavior; this is now fixed structurally, not worked around.
       final googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) return; // user cancelled — not an error
+      // Cancelled: reported as 'cancelled' (NOT a silent success) so the screen never shows a
+      // "login succeeded" message or navigates Home while nobody is actually signed in.
+      if (googleUser == null) throw const ValidationException('cancelled');
       final googleAuth = await googleUser.authentication;
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
@@ -119,18 +123,56 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> signInWithFacebook() async {
     try {
-      final result = await FacebookAuth.instance.login();
-      if (result.status == LoginStatus.cancelled) return; // user cancelled — not an error
-      if (result.status != LoginStatus.success || result.accessToken == null) {
-        throw const UnexpectedException(internalDetail: 'Facebook login did not return a token');
+      // Drops any stale Facebook session first so an old cached token can never be reused
+      // silently after a failed/cancelled attempt.
+      await _safeSignOut(() => FacebookAuth.instance.logOut());
+      final result = await FacebookAuth.instance.login(permissions: const ['public_profile', 'email']);
+      switch (result.status) {
+        case LoginStatus.success:
+          break;
+        case LoginStatus.cancelled:
+          // Reported as 'cancelled' (NOT a silent success): the old code returned normally here,
+          // so the screen showed "login succeeded" and opened Home with no signed-in user.
+          throw const ValidationException('cancelled');
+        case LoginStatus.operationInProgress:
+          throw const ValidationException('cancelled');
+        case LoginStatus.failed:
+          appLogger.e('Facebook login failed: ${result.message}');
+          throw ValidationException('socialLoginUnavailable', internalDetail: result.message);
       }
-      final credential = FacebookAuthProvider.credential(result.accessToken!.tokenString);
-      await _firebaseAuth.signInWithCredential(credential);
+      final token = result.accessToken;
+      if (token == null || token.tokenString.isEmpty) {
+        throw const ValidationException('socialLoginUnavailable', internalDetail: 'Facebook returned no token');
+      }
+      final credential = FacebookAuthProvider.credential(token.tokenString);
+      final userCredential = await _firebaseAuth.signInWithCredential(credential);
+      await _fillMissingProfile(userCredential.user);
     } on FirebaseAuthException catch (e) {
+      await _safeSignOut(() => FacebookAuth.instance.logOut());
       throw ValidationException(_mapAuthErrorCode(e.code), internalDetail: e.message);
+    } on AppException {
+      rethrow;
     } catch (e, st) {
       appLogger.e('signInWithFacebook failed', error: e, stackTrace: st);
-      throw UnexpectedException(internalDetail: e.toString());
+      await _safeSignOut(() => FacebookAuth.instance.logOut());
+      throw ValidationException('socialLoginUnavailable', internalDetail: e.toString());
+    }
+  }
+
+  /// Facebook may return a user without a display name (or photo); fills them from the Facebook
+  /// profile so the profile screen is never blank. Best effort — never fails the sign-in.
+  Future<void> _fillMissingProfile(User? user) async {
+    if (user == null) return;
+    try {
+      if ((user.displayName ?? '').trim().isNotEmpty) return;
+      final data = await FacebookAuth.instance.getUserData(fields: 'name,email');
+      final name = (data['name'] as String?)?.trim() ?? '';
+      if (name.isNotEmpty) {
+        await user.updateDisplayName(name);
+        await user.reload();
+      }
+    } catch (e, st) {
+      appLogger.e('Facebook profile fill failed (ignored)', error: e, stackTrace: st);
     }
   }
 
@@ -164,6 +206,83 @@ class AuthRepositoryImpl implements AuthRepository {
     await _firebaseAuth.signOut();
     await _safeSignOut(() => _googleSignIn.signOut());
     await _safeSignOut(() => FacebookAuth.instance.logOut());
+  }
+
+  @override
+  Future<void> reauthenticate({String? password}) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) throw const ValidationException('userNotFound');
+    try {
+      final providers = {for (final info in user.providerData) info.providerId};
+      final AuthCredential credential;
+      if (providers.contains('password') && (user.email ?? '').isNotEmpty) {
+        if (password == null || password.isEmpty) throw const ValidationException('invalidCredentials');
+        credential = EmailAuthProvider.credential(email: user.email!, password: password);
+      } else if (providers.contains('google.com')) {
+        final googleUser = await _googleSignIn.signIn();
+        if (googleUser == null) throw const ValidationException('cancelled');
+        final googleAuth = await googleUser.authentication;
+        credential = GoogleAuthProvider.credential(accessToken: googleAuth.accessToken, idToken: googleAuth.idToken);
+      } else if (providers.contains('facebook.com')) {
+        final result = await FacebookAuth.instance.login();
+        if (result.status == LoginStatus.cancelled) throw const ValidationException('cancelled');
+        if (result.status != LoginStatus.success || result.accessToken == null) {
+          throw const ValidationException('socialLoginUnavailable', internalDetail: 'Facebook re-authentication returned no token');
+        }
+        credential = FacebookAuthProvider.credential(result.accessToken!.tokenString);
+      } else {
+        throw const ValidationException('invalidCredentials');
+      }
+      await user.reauthenticateWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      throw ValidationException(_mapAuthErrorCode(e.code), internalDetail: e.message);
+    } on AppException {
+      rethrow;
+    } catch (e, st) {
+      appLogger.e('reauthenticate failed', error: e, stackTrace: st);
+      throw UnexpectedException(internalDetail: e.toString());
+    }
+  }
+
+  @override
+  AuthProfile? get currentProfile {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) return null;
+    return AuthProfile(
+      displayName: (user.displayName ?? '').trim(),
+      email: (user.email ?? '').trim(),
+      phone: (user.phoneNumber ?? '').trim(),
+      photoUrl: user.photoURL,
+      createdAt: user.metadata.creationTime,
+      lastSignInAt: user.metadata.lastSignInTime,
+      emailVerified: user.emailVerified,
+      providers: [for (final info in user.providerData) info.providerId],
+    );
+  }
+
+  @override
+  Future<void> updateDisplayName(String name) async {
+    try {
+      await _firebaseAuth.currentUser?.updateDisplayName(name.trim());
+      await _firebaseAuth.currentUser?.reload();
+    } on FirebaseAuthException catch (e) {
+      throw ValidationException(_mapAuthErrorCode(e.code), internalDetail: e.message);
+    } catch (e, st) {
+      appLogger.e('updateDisplayName failed', error: e, stackTrace: st);
+      throw UnexpectedException(internalDetail: e.toString());
+    }
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    try {
+      await _firebaseAuth.currentUser?.sendEmailVerification();
+    } on FirebaseAuthException catch (e) {
+      throw ValidationException(_mapAuthErrorCode(e.code), internalDetail: e.message);
+    } catch (e, st) {
+      appLogger.e('sendEmailVerification failed', error: e, stackTrace: st);
+      throw UnexpectedException(internalDetail: e.toString());
+    }
   }
 
   Future<void> _safeSignOut(Future<void> Function() signOutCall) async {

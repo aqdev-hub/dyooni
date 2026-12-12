@@ -701,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @drawerSendDatabase.
   ///
   /// In ar, this message translates to:
-  /// **'إرسال قاعدة البيانات'**
+  /// **'تصدير جميع البيانات'**
   String get drawerSendDatabase;
 
   /// No description provided for @drawerShareApp.
@@ -1225,6 +1225,144 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'انقطع اتصال البلوتوث'**
   String get voiceBluetoothDisconnected;
+
+  /// No description provided for @voiceBtActivatingTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري تفعيل وضع البلوتوث…'**
+  String get voiceBtActivatingTitle;
+
+  /// No description provided for @voiceBtSearchingSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري البحث عن سماعة بلوتوث متاحة والاتصال بها'**
+  String get voiceBtSearchingSubtitle;
+
+  /// No description provided for @voiceBtPairingHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكد من أن السماعة قريبة من الهاتف وفي وضع الاقتران إذا لم تكن متصلة مسبقًا.'**
+  String get voiceBtPairingHint;
+
+  /// No description provided for @voiceBtStepInit.
+  ///
+  /// In ar, this message translates to:
+  /// **'التهيئة'**
+  String get voiceBtStepInit;
+
+  /// No description provided for @voiceBtStepConnect.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاتصال'**
+  String get voiceBtStepConnect;
+
+  /// No description provided for @voiceBtStepSearching.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري البحث'**
+  String get voiceBtStepSearching;
+
+  /// No description provided for @voiceBtConnectedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الاتصال بالسماعة'**
+  String get voiceBtConnectedTitle;
+
+  /// No description provided for @voiceBtConnectedSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الاتصال بنجاح، والآن في وضع الاستماع المستمر'**
+  String get voiceBtConnectedSubtitle;
+
+  /// No description provided for @voiceBtConnectedBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'متصل'**
+  String get voiceBtConnectedBadge;
+
+  /// No description provided for @voiceBtWakeWaiting.
+  ///
+  /// In ar, this message translates to:
+  /// **'في انتظار كلمة التنبيه'**
+  String get voiceBtWakeWaiting;
+
+  /// No description provided for @voiceBtWakeHeard.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم سماع كلمة التنبيه'**
+  String get voiceBtWakeHeard;
+
+  /// No description provided for @voiceBtWakeWaitingHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتم الاستماع إلى كلمة التنبيه عبر السماعة وفي الخلفية حتى تنطق بها.'**
+  String get voiceBtWakeWaitingHint;
+
+  /// No description provided for @voiceBtReadyNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفضل، أنا مستعد، تحدث الآن'**
+  String get voiceBtReadyNow;
+
+  /// No description provided for @voiceBtStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف وضع البلوتوث'**
+  String get voiceBtStop;
+
+  /// No description provided for @voiceBtStopTip.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك إيقاف وضع البلوتوث في أي وقت من خلال الزر أعلاه.'**
+  String get voiceBtStopTip;
+
+  /// No description provided for @voiceBtDeviceUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'سماعة بلوتوث'**
+  String get voiceBtDeviceUnknown;
+
+  /// No description provided for @voiceBtOffTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'البلوتوث مغلق'**
+  String get voiceBtOffTitle;
+
+  /// No description provided for @voiceBtOffBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل البلوتوث من إعدادات الهاتف ثم عد إلى هنا وأعد المحاولة.'**
+  String get voiceBtOffBody;
+
+  /// No description provided for @voiceBtNotFoundTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم العثور على سماعة'**
+  String get voiceBtNotFoundTitle;
+
+  /// No description provided for @voiceBtNotFoundBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكد من تشغيل السماعة وقربها من الهاتف وأنها مقترنة به، ثم أعد المحاولة.'**
+  String get voiceBtNotFoundBody;
+
+  /// No description provided for @voiceBtDroppedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقطع الاتصال بالسماعة'**
+  String get voiceBtDroppedTitle;
+
+  /// No description provided for @voiceBtDroppedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ربما ابتعدت السماعة أو انطفأت. سيعود الاتصال تلقائيًا فور رجوعها، أو يمكنك إعادة المحاولة الآن.'**
+  String get voiceBtDroppedBody;
+
+  /// No description provided for @voiceBtOpenSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح إعدادات البلوتوث'**
+  String get voiceBtOpenSettings;
 
   /// No description provided for @voiceBluetoothRetry.
   ///
@@ -2029,6 +2167,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'دقيق'**
   String get whisperOptionAccurateTitle;
+
+  /// No description provided for @whisperOptionFastTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'سريع'**
+  String get whisperOptionFastTitle;
+
+  /// No description provided for @whisperOptionFastSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حجمه نحو 60 ميجابايت — الأسرع بفارق كبير لكنه أقل دقة في العربية'**
+  String get whisperOptionFastSubtitle;
+
+  /// No description provided for @whisperOptionArabicFastTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'عربي سريع (تجريبي)'**
+  String get whisperOptionArabicFastTitle;
+
+  /// No description provided for @whisperOptionArabicFastSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حجمه نحو 166 ميجابايت — نموذج NVIDIA FastConformer المصمّم للعربية (CC-BY-4.0). جرّبه وقارنه بغيره'**
+  String get whisperOptionArabicFastSubtitle;
 
   /// No description provided for @whisperOptionAccurateSubtitle.
   ///
@@ -2912,6 +3074,1428 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'"نعم" أو "احفظ" أو "عدل المبلغ إلى 3500"'**
   String get voiceYouCanSayExamples;
+
+  /// No description provided for @attachmentsLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرفقات'**
+  String get attachmentsLabel;
+
+  /// No description provided for @attachmentTypePhoto.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة'**
+  String get attachmentTypePhoto;
+
+  /// No description provided for @attachmentTypeVoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل صوتي'**
+  String get attachmentTypeVoice;
+
+  /// No description provided for @attachmentViewerClose.
+  ///
+  /// In ar, this message translates to:
+  /// **'إغلاق'**
+  String get attachmentViewerClose;
+
+  /// No description provided for @attachmentUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر عرض الصورة'**
+  String get attachmentUnavailable;
+
+  /// No description provided for @voiceLogCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'نُسخ سجل الصوت. الصقه في المحادثة.'**
+  String get voiceLogCopied;
+
+  /// No description provided for @updateAvailableTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتوفر تحديث جديد'**
+  String get updateAvailableTitle;
+
+  /// No description provided for @updateNewVersion.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإصدار الجديد: {version}'**
+  String updateNewVersion(String version);
+
+  /// No description provided for @updateRequiredNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا التحديث إلزامي لمتابعة استخدام التطبيق.'**
+  String get updateRequiredNote;
+
+  /// No description provided for @updateWhatsNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما الجديد:'**
+  String get updateWhatsNew;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث الآن'**
+  String get updateNow;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'لاحقًا'**
+  String get updateLater;
+
+  /// No description provided for @updateCheckButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'البحث عن تحديث'**
+  String get updateCheckButton;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت تستخدم أحدث إصدار.'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر فحص التحديثات. تأكد من الاتصال بالإنترنت وحاول مجددًا.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateBuildLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الإصدار الداخلي: {build}'**
+  String updateBuildLabel(String build);
+
+  /// No description provided for @homeSortNameNewest.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأحدث أولًا'**
+  String get homeSortNameNewest;
+
+  /// No description provided for @homeSortNameOldest.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأقدم أولًا'**
+  String get homeSortNameOldest;
+
+  /// No description provided for @homeSortNameNameAsc.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم (أ ← ي)'**
+  String get homeSortNameNameAsc;
+
+  /// No description provided for @homeSortNameNameDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم (ي ← أ)'**
+  String get homeSortNameNameDesc;
+
+  /// No description provided for @homeSortNameBalanceDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأكبر رصيدًا'**
+  String get homeSortNameBalanceDesc;
+
+  /// No description provided for @homeSortNameBalanceAsc.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأصغر رصيدًا'**
+  String get homeSortNameBalanceAsc;
+
+  /// No description provided for @homeSortNameRecentActivity.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر نشاط'**
+  String get homeSortNameRecentActivity;
+
+  /// No description provided for @homeSortPrefix.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترتيب: {sort}'**
+  String homeSortPrefix(String sort);
+
+  /// No description provided for @homeArrangeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترتيب وتصفية الحسابات'**
+  String get homeArrangeTitle;
+
+  /// No description provided for @homeSortSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الترتيب'**
+  String get homeSortSectionTitle;
+
+  /// No description provided for @homeFilterSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصفية حسب الحالة'**
+  String get homeFilterSectionTitle;
+
+  /// No description provided for @homeFilterAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get homeFilterAll;
+
+  /// No description provided for @homeFilterSettled.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسدّد'**
+  String get homeFilterSettled;
+
+  /// No description provided for @homeArrangeReset.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة الضبط'**
+  String get homeArrangeReset;
+
+  /// No description provided for @homeArrangeDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم'**
+  String get homeArrangeDone;
+
+  /// No description provided for @menuDateSearch.
+  ///
+  /// In ar, this message translates to:
+  /// **'البحث بالتاريخ'**
+  String get menuDateSearch;
+
+  /// No description provided for @dateFilterSummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {from} إلى {to} · {count} عملية'**
+  String dateFilterSummary(String from, String to, String count);
+
+  /// No description provided for @dateFilterClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء تصفية التاريخ'**
+  String get dateFilterClear;
+
+  /// No description provided for @reportFilterByStatus.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصفية حسب حالة الحساب'**
+  String get reportFilterByStatus;
+
+  /// No description provided for @autoSettingsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات الرسائل التلقائية'**
+  String get autoSettingsTitle;
+
+  /// No description provided for @autoIntroCard.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد حفظ أي عملية تظهر رسالة جاهزة تحمل المبلغ والرصيد لتُرسلها لصاحب الحساب بضغطة واحدة. لا يستطيع أي تطبيق إرسال رسالة بالنيابة عنك دون موافقتك، لذلك تفتح الرسالة جاهزة في واتساب أو الرسائل وتضغط أنت «إرسال».'**
+  String get autoIntroCard;
+
+  /// No description provided for @autoSectionBehavior.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلوك'**
+  String get autoSectionBehavior;
+
+  /// No description provided for @autoEnableTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال رسالة الرصيد بعد حفظ العملية'**
+  String get autoEnableTitle;
+
+  /// No description provided for @autoChannelTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التطبيق المفضل للإرسال'**
+  String get autoChannelTitle;
+
+  /// No description provided for @autoChannelSms.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة نصية (SMS)'**
+  String get autoChannelSms;
+
+  /// No description provided for @autoChannelWhatsapp.
+  ///
+  /// In ar, this message translates to:
+  /// **'واتساب'**
+  String get autoChannelWhatsapp;
+
+  /// No description provided for @autoChannelAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'التحديد عند كل إرسال'**
+  String get autoChannelAsk;
+
+  /// No description provided for @autoContentTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتوى الرسالة'**
+  String get autoContentTitle;
+
+  /// No description provided for @autoContentBalanceOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد فقط'**
+  String get autoContentBalanceOnly;
+
+  /// No description provided for @autoContentDetailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'مع التفاصيل (بيان العملية وآخر العمليات)'**
+  String get autoContentDetailed;
+
+  /// No description provided for @autoSkipPreviewTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح التطبيق مباشرة دون معاينة'**
+  String get autoSkipPreviewTitle;
+
+  /// No description provided for @autoSkipPreviewSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُكتب الرسالة وتُفتح في التطبيق المختار فورًا بعد الحفظ.'**
+  String get autoSkipPreviewSubtitle;
+
+  /// No description provided for @autoShowDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار تاريخ العملية'**
+  String get autoShowDate;
+
+  /// No description provided for @autoShowAllCurrencies.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار أرصدة العملات الأخرى للحساب'**
+  String get autoShowAllCurrencies;
+
+  /// No description provided for @autoMinAmountTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحد الأدنى للمبلغ'**
+  String get autoMinAmountTitle;
+
+  /// No description provided for @autoMinAmountHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمليات الأقل من هذا المبلغ لا تُظهر رسالة. اتركه 0 لتشمل كل العمليات.'**
+  String get autoMinAmountHint;
+
+  /// No description provided for @autoSectionTexts.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير نصوص الرسالة'**
+  String get autoSectionTexts;
+
+  /// No description provided for @autoTextsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اترك أي حقل فارغًا ليُستخدم النص الافتراضي.'**
+  String get autoTextsHint;
+
+  /// No description provided for @autoFieldIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'المقدمة'**
+  String get autoFieldIntro;
+
+  /// No description provided for @autoFieldBusiness.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم التجاري'**
+  String get autoFieldBusiness;
+
+  /// No description provided for @autoFieldHolderOwes.
+  ///
+  /// In ar, this message translates to:
+  /// **'عبارة: المبلغ على صاحب الحساب'**
+  String get autoFieldHolderOwes;
+
+  /// No description provided for @autoFieldOwedToHolder.
+  ///
+  /// In ar, this message translates to:
+  /// **'عبارة: المبلغ لصاحب الحساب'**
+  String get autoFieldOwedToHolder;
+
+  /// No description provided for @autoFieldTotalHolderOwes.
+  ///
+  /// In ar, this message translates to:
+  /// **'عبارة الإجمالي: عليه'**
+  String get autoFieldTotalHolderOwes;
+
+  /// No description provided for @autoFieldTotalOwedToHolder.
+  ///
+  /// In ar, this message translates to:
+  /// **'عبارة الإجمالي: له'**
+  String get autoFieldTotalOwedToHolder;
+
+  /// No description provided for @autoFieldHolderOwesNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة السداد (تُضاف إذا كان عليه مبلغ)'**
+  String get autoFieldHolderOwesNote;
+
+  /// No description provided for @autoFieldSettledNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة التصفية'**
+  String get autoFieldSettledNote;
+
+  /// No description provided for @autoFieldDetailsPrefix.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة للتفاصيل'**
+  String get autoFieldDetailsPrefix;
+
+  /// No description provided for @autoFieldFooter.
+  ///
+  /// In ar, this message translates to:
+  /// **'ختام الرسالة'**
+  String get autoFieldFooter;
+
+  /// No description provided for @autoResetTexts.
+  ///
+  /// In ar, this message translates to:
+  /// **'استعادة النصوص الافتراضية'**
+  String get autoResetTexts;
+
+  /// No description provided for @autoPreviewTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'معاينة الرسالة'**
+  String get autoPreviewTitle;
+
+  /// No description provided for @autoDefaultIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعار من'**
+  String get autoDefaultIntro;
+
+  /// No description provided for @autoDefaultHolderOwes.
+  ///
+  /// In ar, this message translates to:
+  /// **'عليك مبلغ وقدره'**
+  String get autoDefaultHolderOwes;
+
+  /// No description provided for @autoDefaultOwedToHolder.
+  ///
+  /// In ar, this message translates to:
+  /// **'لك مبلغ وقدره'**
+  String get autoDefaultOwedToHolder;
+
+  /// No description provided for @autoDefaultTotalHolderOwes.
+  ///
+  /// In ar, this message translates to:
+  /// **'متبقي عليك'**
+  String get autoDefaultTotalHolderOwes;
+
+  /// No description provided for @autoDefaultTotalOwedToHolder.
+  ///
+  /// In ar, this message translates to:
+  /// **'متبقي لك'**
+  String get autoDefaultTotalOwedToHolder;
+
+  /// No description provided for @autoDefaultSettled.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد مسدّد بالكامل'**
+  String get autoDefaultSettled;
+
+  /// No description provided for @autoDefaultDetailsPrefix.
+  ///
+  /// In ar, this message translates to:
+  /// **'مقابل'**
+  String get autoDefaultDetailsPrefix;
+
+  /// No description provided for @autoDateLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'التاريخ'**
+  String get autoDateLabel;
+
+  /// No description provided for @autoRecentHeader.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر العمليات'**
+  String get autoRecentHeader;
+
+  /// No description provided for @autoShortHolderOwes.
+  ///
+  /// In ar, this message translates to:
+  /// **'عليك'**
+  String get autoShortHolderOwes;
+
+  /// No description provided for @autoShortOwedToHolder.
+  ///
+  /// In ar, this message translates to:
+  /// **'لك'**
+  String get autoShortOwedToHolder;
+
+  /// No description provided for @autoSampleName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم الحساب'**
+  String get autoSampleName;
+
+  /// No description provided for @autoSampleDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيان العملية'**
+  String get autoSampleDetails;
+
+  /// No description provided for @autoAccountTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرسائل التلقائية لحساب {name}'**
+  String autoAccountTitle(String name);
+
+  /// No description provided for @autoAccountTypeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الرسائل التلقائية على مستوى الحساب'**
+  String get autoAccountTypeTitle;
+
+  /// No description provided for @autoAccountBalanceOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد فقط'**
+  String get autoAccountBalanceOnly;
+
+  /// No description provided for @autoAccountDetailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفصيلي'**
+  String get autoAccountDetailed;
+
+  /// No description provided for @autoAccountDefault.
+  ///
+  /// In ar, this message translates to:
+  /// **'الافتراضي في الإعدادات'**
+  String get autoAccountDefault;
+
+  /// No description provided for @autoAccountOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف الرسائل التلقائية'**
+  String get autoAccountOff;
+
+  /// No description provided for @autoAccountChannelTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التطبيق المفضل للإرسال'**
+  String get autoAccountChannelTitle;
+
+  /// No description provided for @autoAccountNoPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد رقم هاتف لهذا الحساب. أضِف الرقم ليتمكن التطبيق من تجهيز الرسالة له.'**
+  String get autoAccountNoPhone;
+
+  /// No description provided for @autoAccountOpenGlobal.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح الإعدادات العامة'**
+  String get autoAccountOpenGlobal;
+
+  /// No description provided for @autoPromptTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال إشعار الرصيد إلى {name}؟'**
+  String autoPromptTitle(String name);
+
+  /// No description provided for @autoPromptSendWhatsapp.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال واتساب'**
+  String get autoPromptSendWhatsapp;
+
+  /// No description provided for @autoPromptSendSms.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال SMS'**
+  String get autoPromptSendSms;
+
+  /// No description provided for @autoPromptSend.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال'**
+  String get autoPromptSend;
+
+  /// No description provided for @autoPromptSkip.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخطي'**
+  String get autoPromptSkip;
+
+  /// No description provided for @autoPromptNoPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد رقم هاتف لهذا الحساب، لذلك لم تُجهَّز رسالة.'**
+  String get autoPromptNoPhone;
+
+  /// No description provided for @autoSendFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر فتح التطبيق لإرسال الرسالة'**
+  String get autoSendFailed;
+
+  /// No description provided for @menuAutoMessages.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات الرسائل التلقائية'**
+  String get menuAutoMessages;
+
+  /// No description provided for @rateOnPageButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيّم من صفحة التطبيق'**
+  String get rateOnPageButton;
+
+  /// No description provided for @menuSendMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال رسالة'**
+  String get menuSendMessage;
+
+  /// No description provided for @menuAddReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة تذكير'**
+  String get menuAddReminder;
+
+  /// No description provided for @menuQuickCurrency.
+  ///
+  /// In ar, this message translates to:
+  /// **'الانتقال السريع للعملات'**
+  String get menuQuickCurrency;
+
+  /// No description provided for @menuIssueReport.
+  ///
+  /// In ar, this message translates to:
+  /// **'إصدار تقرير'**
+  String get menuIssueReport;
+
+  /// No description provided for @menuTransferAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحويل مبلغ'**
+  String get menuTransferAmount;
+
+  /// No description provided for @menuRateApp.
+  ///
+  /// In ar, this message translates to:
+  /// **'امنحنا خمس نجوم'**
+  String get menuRateApp;
+
+  /// No description provided for @transferTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحويل'**
+  String get transferTitle;
+
+  /// No description provided for @transferThisAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الحساب'**
+  String get transferThisAccount;
+
+  /// No description provided for @transferFromHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'من هذا الحساب'**
+  String get transferFromHere;
+
+  /// No description provided for @transferToHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى هذا الحساب'**
+  String get transferToHere;
+
+  /// No description provided for @transferOtherAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب الآخر'**
+  String get transferOtherAccount;
+
+  /// No description provided for @transferChooseAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الحساب الآخر'**
+  String get transferChooseAccount;
+
+  /// No description provided for @transferSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن حساب'**
+  String get transferSearchHint;
+
+  /// No description provided for @transferNoOtherAccounts.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد حسابات أخرى للتحويل منها أو إليها. أضف حساباً آخر أولاً.'**
+  String get transferNoOtherAccounts;
+
+  /// No description provided for @transferNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة (اختياري)'**
+  String get transferNoteHint;
+
+  /// No description provided for @transferSave.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنفيذ التحويل'**
+  String get transferSave;
+
+  /// No description provided for @transferPreviewTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص التحويل'**
+  String get transferPreviewTitle;
+
+  /// No description provided for @transferPreviewDebit.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name}: يُخصم {amount} ← الرصيد بعد التحويل {balance}'**
+  String transferPreviewDebit(String name, String amount, String balance);
+
+  /// No description provided for @transferPreviewCredit.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name}: يُضاف {amount} ← الرصيد بعد التحويل {balance}'**
+  String transferPreviewCredit(String name, String amount, String balance);
+
+  /// No description provided for @transferSameAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن التحويل إلى نفس الحساب'**
+  String get transferSameAccount;
+
+  /// No description provided for @transferDetailsTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحويل إلى {name}'**
+  String transferDetailsTo(String name);
+
+  /// No description provided for @transferDetailsFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحويل من {name}'**
+  String transferDetailsFrom(String name);
+
+  /// No description provided for @transferSuccess.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم التحويل بنجاح'**
+  String get transferSuccess;
+
+  /// No description provided for @transferEntryTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا القيد جزء من تحويل'**
+  String get transferEntryTitle;
+
+  /// No description provided for @transferEntryBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك حذف التحويل كاملاً (من الحسابين معاً) أو تعديل هذا القيد وحده. تعديل أحد الطرفين وحده لا يغيّر الطرف الآخر.'**
+  String get transferEntryBody;
+
+  /// No description provided for @transferDeleteBoth.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف التحويل كاملاً'**
+  String get transferDeleteBoth;
+
+  /// No description provided for @transferEditOne.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل هذا القيد فقط'**
+  String get transferEditOne;
+
+  /// No description provided for @transferDeleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حذف التحويل من الحسابين'**
+  String get transferDeleted;
+
+  /// No description provided for @messageSheetTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة إلى {name}'**
+  String messageSheetTitle(String name);
+
+  /// No description provided for @messageNoPhoneTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد رقم هاتف لهذا الحساب'**
+  String get messageNoPhoneTitle;
+
+  /// No description provided for @messageNoPhoneBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف رقم الهاتف من «تعديل الحساب» لتتمكن من إرسال الرسائل مباشرة.'**
+  String get messageNoPhoneBody;
+
+  /// No description provided for @messageChooseTemplate.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر نوع الرسالة'**
+  String get messageChooseTemplate;
+
+  /// No description provided for @messageTemplateFriendly.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير ودّي'**
+  String get messageTemplateFriendly;
+
+  /// No description provided for @messageTemplateDemand.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطالبة بالسداد'**
+  String get messageTemplateDemand;
+
+  /// No description provided for @messageTemplateThanks.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكر بعد السداد'**
+  String get messageTemplateThanks;
+
+  /// No description provided for @messageTemplateStatement.
+  ///
+  /// In ar, this message translates to:
+  /// **'كشف الحساب'**
+  String get messageTemplateStatement;
+
+  /// No description provided for @messageTemplateConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الرصيد'**
+  String get messageTemplateConfirm;
+
+  /// No description provided for @messageBodyFriendly.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلام عليكم {name}، تذكير ودّي بأن رصيدكم المستحق لدينا {balance}. نرجو التكرم بالسداد في أقرب وقت ممكن، وشكراً لتعاونكم.'**
+  String messageBodyFriendly(String name, String balance);
+
+  /// No description provided for @messageBodyDemand.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلام عليكم {name}، نفيدكم بأن المبلغ المستحق عليكم هو {balance}. نرجو سداده في أقرب وقت، أو إبلاغنا بموعد السداد المناسب.'**
+  String messageBodyDemand(String name, String balance);
+
+  /// No description provided for @messageBodyThanks.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلام عليكم {name}، شكراً لكم على السداد، جزاكم الله خيراً. رصيد حسابكم الآن: {balance}.'**
+  String messageBodyThanks(String name, String balance);
+
+  /// No description provided for @messageBodyConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلام عليكم {name}، للتأكيد: رصيد حسابكم لدينا {balance}. إن كان لديكم أي ملاحظة فنرجو إبلاغنا.'**
+  String messageBodyConfirm(String name, String balance);
+
+  /// No description provided for @messageBodyStatement.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلام عليكم {name}، كشف حسابكم (آخر العمليات): {lines} الرصيد: {balance}'**
+  String messageBodyStatement(String name, String lines, String balance);
+
+  /// No description provided for @messageStatementLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'{date}  {amount}  {direction}  {details}'**
+  String messageStatementLine(String date, String amount, String direction, String details);
+
+  /// No description provided for @messageEditHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك تعديل نص الرسالة قبل الإرسال'**
+  String get messageEditHint;
+
+  /// No description provided for @messageSendWhatsapp.
+  ///
+  /// In ar, this message translates to:
+  /// **'واتساب'**
+  String get messageSendWhatsapp;
+
+  /// No description provided for @messageSendSms.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة نصية'**
+  String get messageSendSms;
+
+  /// No description provided for @messageCopy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ'**
+  String get messageCopy;
+
+  /// No description provided for @messageCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ الرسالة'**
+  String get messageCopied;
+
+  /// No description provided for @messageSendFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر فتح تطبيق الإرسال'**
+  String get messageSendFailed;
+
+  /// No description provided for @messageLastSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر إرسال: {date}'**
+  String messageLastSent(String date);
+
+  /// No description provided for @messageBalanceNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد رصيد'**
+  String get messageBalanceNone;
+
+  /// No description provided for @reminderSheetTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيهات السداد'**
+  String get reminderSheetTitle;
+
+  /// No description provided for @reminderAdd.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة تنبيه'**
+  String get reminderAdd;
+
+  /// No description provided for @reminderEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد تنبيهات لهذا الحساب بعد'**
+  String get reminderEmpty;
+
+  /// No description provided for @reminderDateLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'التاريخ'**
+  String get reminderDateLabel;
+
+  /// No description provided for @reminderTimeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوقت'**
+  String get reminderTimeLabel;
+
+  /// No description provided for @reminderRepeatLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'التكرار'**
+  String get reminderRepeatLabel;
+
+  /// No description provided for @reminderRepeatNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرة واحدة'**
+  String get reminderRepeatNone;
+
+  /// No description provided for @reminderRepeatWeekly.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسبوعياً'**
+  String get reminderRepeatWeekly;
+
+  /// No description provided for @reminderRepeatMonthly.
+  ///
+  /// In ar, this message translates to:
+  /// **'شهرياً'**
+  String get reminderRepeatMonthly;
+
+  /// No description provided for @reminderNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة (اختياري)'**
+  String get reminderNoteHint;
+
+  /// No description provided for @reminderSave.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ التنبيه'**
+  String get reminderSave;
+
+  /// No description provided for @reminderPastTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر وقتاً في المستقبل'**
+  String get reminderPastTime;
+
+  /// No description provided for @reminderNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنبيه القادم: {when}'**
+  String reminderNext(String when);
+
+  /// No description provided for @reminderFinished.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى هذا التنبيه'**
+  String get reminderFinished;
+
+  /// No description provided for @reminderDeleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حذف التنبيه'**
+  String get reminderDeleted;
+
+  /// No description provided for @reminderSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ التنبيه'**
+  String get reminderSaved;
+
+  /// No description provided for @reminderPermissionDenied.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإشعارات غير مفعّلة لتطبيق ديوني. فعّلها من إعدادات الهاتف ليصلك التنبيه في موعده.'**
+  String get reminderPermissionDenied;
+
+  /// No description provided for @reminderNotifTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير: {name}'**
+  String reminderNotifTitle(String name);
+
+  /// No description provided for @reminderNotifBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'حان موعد متابعة هذا الحساب'**
+  String get reminderNotifBody;
+
+  /// No description provided for @reminderChannelName.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيهات السداد'**
+  String get reminderChannelName;
+
+  /// No description provided for @reminderChannelDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكيرات بمواعيد متابعة وسداد الحسابات'**
+  String get reminderChannelDescription;
+
+  /// No description provided for @reminderDeleteConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف هذا التنبيه؟'**
+  String get reminderDeleteConfirm;
+
+  /// No description provided for @reportMonthHeader.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشهر'**
+  String get reportMonthHeader;
+
+  /// No description provided for @reportNetHeader.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصافي'**
+  String get reportNetHeader;
+
+  /// No description provided for @reportAccountsCountHeader.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الحسابات'**
+  String get reportAccountsCountHeader;
+
+  /// No description provided for @reportOpeningBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيد سابق'**
+  String get reportOpeningBalance;
+
+  /// No description provided for @reportClosingBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد في نهاية الشهر'**
+  String get reportClosingBalance;
+
+  /// No description provided for @reportMonthTotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي الشهر'**
+  String get reportMonthTotal;
+
+  /// No description provided for @reportGrandTotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجمالي'**
+  String get reportGrandTotal;
+
+  /// No description provided for @reportNoDataMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد عمليات ضمن الفترة أو التصنيف المحدد'**
+  String get reportNoDataMessage;
+
+  /// No description provided for @shareAppSubject.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطبيق ديوني'**
+  String get shareAppSubject;
+
+  /// No description provided for @shareAppMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطبيق ديوني لتسجيل الديون وإدارة الحسابات بين العملاء والموردين، ويدعم الإدخال الصوتي بالعربية. حمّله من هنا: {url}'**
+  String shareAppMessage(String url);
+
+  /// No description provided for @rateSheetTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما رأيك في ديوني؟'**
+  String get rateSheetTitle;
+
+  /// No description provided for @rateSheetSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على عدد النجوم الذي يناسبك'**
+  String get rateSheetSubtitle;
+
+  /// No description provided for @rateHighBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يسعدنا أن التطبيق أعجبك! شاركه مع من قد يستفيد منه.'**
+  String get rateHighBody;
+
+  /// No description provided for @rateStoreButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيّم على المتجر'**
+  String get rateStoreButton;
+
+  /// No description provided for @rateLowBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'نأسف لأن التجربة لم تكن كما تتوقع. ما الذي يمكننا تحسينه؟'**
+  String get rateLowBody;
+
+  /// No description provided for @rateFeedbackHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب ملاحظتك هنا (اختياري)'**
+  String get rateFeedbackHint;
+
+  /// No description provided for @rateSendWhatsapp.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال عبر واتساب'**
+  String get rateSendWhatsapp;
+
+  /// No description provided for @rateSendEmail.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال بالبريد الإلكتروني'**
+  String get rateSendEmail;
+
+  /// No description provided for @rateEmailSubject.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييم تطبيق ديوني'**
+  String get rateEmailSubject;
+
+  /// No description provided for @rateFeedbackMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييمي لتطبيق ديوني: {stars} من 5 {note}'**
+  String rateFeedbackMessage(String stars, String note);
+
+  /// No description provided for @exportAllDataTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصدير جميع البيانات'**
+  String get exportAllDataTitle;
+
+  /// No description provided for @exportAllDataBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيُنشأ ملف Excel يضم كل الحسابات والعمليات، وهو غير مشفّر. اختر بعد ذلك التطبيق الذي سترسله عبره وشاركه مع من تثق به فقط. لنسخة احتياطية قابلة للاستعادة استخدم «حفظ واسترجاع البيانات من الجهاز».'**
+  String get exportAllDataBody;
+
+  /// No description provided for @exportAllDataConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصدير'**
+  String get exportAllDataConfirm;
+
+  /// No description provided for @exportAllDataEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد بيانات لتصديرها بعد'**
+  String get exportAllDataEmpty;
+
+  /// No description provided for @exportAccountsHeading.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحسابات'**
+  String get exportAccountsHeading;
+
+  /// No description provided for @exportEntriesHeading.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمليات'**
+  String get exportEntriesHeading;
+
+  /// No description provided for @exportAllDataFileTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جميع بيانات ديوني'**
+  String get exportAllDataFileTitle;
+
+  /// No description provided for @createdDateLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ الإنشاء'**
+  String get createdDateLabel;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الملف الشخصي'**
+  String get profileTitle;
+
+  /// No description provided for @profileGuestName.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستخدم ديوني'**
+  String get profileGuestName;
+
+  /// No description provided for @profileEditName.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل الاسم'**
+  String get profileEditName;
+
+  /// No description provided for @profileNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم'**
+  String get profileNameLabel;
+
+  /// No description provided for @profileNameHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب اسمك الكامل'**
+  String get profileNameHint;
+
+  /// No description provided for @profileNameRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم مطلوب'**
+  String get profileNameRequired;
+
+  /// No description provided for @profileNameSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تحديث الاسم'**
+  String get profileNameSaved;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ'**
+  String get profileSave;
+
+  /// No description provided for @profileStatsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص نشاطك'**
+  String get profileStatsTitle;
+
+  /// No description provided for @profileStatAccounts.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحسابات'**
+  String get profileStatAccounts;
+
+  /// No description provided for @profileStatTransactions.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمليات'**
+  String get profileStatTransactions;
+
+  /// No description provided for @profileStatCurrencies.
+  ///
+  /// In ar, this message translates to:
+  /// **'العملات'**
+  String get profileStatCurrencies;
+
+  /// No description provided for @profileStatMemberSince.
+  ///
+  /// In ar, this message translates to:
+  /// **'عضو منذ'**
+  String get profileStatMemberSince;
+
+  /// No description provided for @profileSecurityTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب والأمان'**
+  String get profileSecurityTitle;
+
+  /// No description provided for @profileSignInMethod.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة تسجيل الدخول'**
+  String get profileSignInMethod;
+
+  /// No description provided for @profileMethodGoogle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب Google'**
+  String get profileMethodGoogle;
+
+  /// No description provided for @profileMethodFacebook.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب Facebook'**
+  String get profileMethodFacebook;
+
+  /// No description provided for @profileMethodPassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'البريد وكلمة المرور'**
+  String get profileMethodPassword;
+
+  /// No description provided for @profileEmailVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'البريد مؤكَّد'**
+  String get profileEmailVerified;
+
+  /// No description provided for @profileEmailNotVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'البريد غير مؤكَّد'**
+  String get profileEmailNotVerified;
+
+  /// No description provided for @profileSendVerification.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال رابط التأكيد'**
+  String get profileSendVerification;
+
+  /// No description provided for @profileVerificationSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال رابط التأكيد إلى بريدك'**
+  String get profileVerificationSent;
+
+  /// No description provided for @profileChangePassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير كلمة المرور'**
+  String get profileChangePassword;
+
+  /// No description provided for @profileChangePasswordSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرسل لك رابط تغييرها على بريدك'**
+  String get profileChangePasswordSub;
+
+  /// No description provided for @profilePasswordResetSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلنا رابط تغيير كلمة المرور إلى بريدك'**
+  String get profilePasswordResetSent;
+
+  /// No description provided for @profileLastSignIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر تسجيل دخول'**
+  String get profileLastSignIn;
+
+  /// No description provided for @profileShortcutsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتي'**
+  String get profileShortcutsTitle;
+
+  /// No description provided for @profilePhoneEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُضف رقم هاتف'**
+  String get profilePhoneEmpty;
+
+  /// No description provided for @profileEmailEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد بريد إلكتروني'**
+  String get profileEmailEmpty;
+
+  /// No description provided for @appLockForgot.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسيت كلمة المرور؟'**
+  String get appLockForgot;
+
+  /// No description provided for @appLockResetTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة تعيين قفل التطبيق'**
+  String get appLockResetTitle;
+
+  /// No description provided for @appLockResetBodyPassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'للتأكد أنك صاحب الحساب، أدخل كلمة مرور حسابك في ديوني. سيُلغى القفل الحالي، ثم تعيّن كلمة مرور جديدة من الإعدادات.'**
+  String get appLockResetBodyPassword;
+
+  /// No description provided for @appLockResetBodySocial.
+  ///
+  /// In ar, this message translates to:
+  /// **'للتأكد أنك صاحب الحساب، سنطلب منك تأكيد دخولك بالحساب الذي سجّلت به. سيُلغى القفل الحالي، ثم تعيّن كلمة مرور جديدة من الإعدادات.'**
+  String get appLockResetBodySocial;
+
+  /// No description provided for @appLockResetPasswordHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة مرور حسابك'**
+  String get appLockResetPasswordHint;
+
+  /// No description provided for @appLockResetConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد وإلغاء القفل'**
+  String get appLockResetConfirm;
+
+  /// No description provided for @appLockResetDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُلغي القفل. عيّن كلمة مرور جديدة من الإعدادات.'**
+  String get appLockResetDone;
+
+  /// No description provided for @appLockResetFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر التأكد من هويتك. تحقق من كلمة المرور والاتصال.'**
+  String get appLockResetFailed;
+
+  /// No description provided for @appLockTooManyAttempts.
+  ///
+  /// In ar, this message translates to:
+  /// **'محاولات كثيرة خاطئة، انتظر نحو نصف دقيقة ثم حاول.'**
+  String get appLockTooManyAttempts;
+
+  /// No description provided for @socialLoginUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تسجيل الدخول عبر هذه الخدمة حالياً، حاول لاحقاً أو استخدم طريقة أخرى'**
+  String get socialLoginUnavailable;
 }
 
 class _AppLocalizationsDelegate

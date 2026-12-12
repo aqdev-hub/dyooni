@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
@@ -8,6 +7,8 @@ import '../../../core/theme/app_shell_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/currency_type.dart';
 import '../../../logic/currencies/currencies_provider.dart';
+import '../../widgets/shared/app_popup.dart';
+import '../../widgets/shared/app_screen_chrome.dart';
 import '../../widgets/shared/app_snackbar.dart';
 
 /// "إدارة العملات" — opened from the drawer's العملات. The person's own list of currencies
@@ -19,7 +20,7 @@ class CurrenciesScreen extends ConsumerWidget {
   const CurrenciesScreen({super.key});
 
   Future<void> _openEditor(BuildContext context, {CurrencyType? existing}) {
-    return showDialog<void>(
+    return showAppPopup<void>(
       context: context,
       builder: (_) => _CurrencyEditorDialog(existing: existing),
     );
@@ -32,37 +33,11 @@ class CurrenciesScreen extends ConsumerWidget {
     final currencies = ref.watch(currencyTypesProvider);
     final usage = ref.watch(currencyUsageProvider);
 
-    return Scaffold(
-      backgroundColor: shell.background,
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           children: [
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [shell.headerTop, shell.headerBottom],
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
-                    onPressed: () => context.pop(),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      l10n.currenciesScreenTitle,
-                      style: AppTextStyles.title(context).copyWith(color: Colors.white),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            AppHeaderBar(title: l10n.currenciesScreenTitle),
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
@@ -83,7 +58,7 @@ class CurrenciesScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: shell.accent,
-        foregroundColor: Colors.white,
+        foregroundColor: shell.headerBottom,
         tooltip: l10n.currencyAddTitle,
         onPressed: () => _openEditor(context),
         child: const Icon(Icons.add_rounded, size: 30),
@@ -200,15 +175,13 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
     final l10n = AppLocalizations.of(context)!;
     final navigator = Navigator.of(context);
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppPopup<bool>(
       context: context,
       builder: (dialogContext) {
         final dShell = dialogContext.shellColors;
-        return AlertDialog(
-          backgroundColor: dShell.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text(l10n.delete, style: AppTextStyles.title(dialogContext).copyWith(color: dShell.textPrimary)),
-          content: Text(l10n.currencyDeleteConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
+        return AppPopup(
+          title: l10n.delete,
+          icon: Icons.delete_outline_rounded,
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -216,6 +189,7 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.currencyDeleteConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -242,29 +216,9 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
     final shell = context.shellColors;
     final existing = widget.existing;
 
-    return AlertDialog(
-      backgroundColor: shell.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      title: Text(
-        existing == null ? l10n.currencyAddTitle : l10n.currencyEditTitle,
-        style: AppTextStyles.title(context).copyWith(color: shell.textPrimary),
-      ),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 24,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _save(),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        style: AppTextStyles.body(context).copyWith(color: shell.textPrimary),
-        decoration: InputDecoration(
-          labelText: l10n.currencyNameLabel,
-          errorText: _error,
-          counterText: '',
-        ),
-      ),
+    return AppPopup(
+      title: existing == null ? l10n.currencyAddTitle : l10n.currencyEditTitle,
+      icon: Icons.currency_exchange_rounded,
       actions: [
         if (existing != null)
           TextButton(
@@ -280,6 +234,22 @@ class _CurrencyEditorDialogState extends ConsumerState<_CurrencyEditorDialog> {
           child: Text(l10n.saveButton, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
         ),
       ],
+      child: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 24,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _save(),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        style: AppTextStyles.body(context).copyWith(color: shell.textPrimary),
+        decoration: InputDecoration(
+          labelText: l10n.currencyNameLabel,
+          errorText: _error,
+          counterText: '',
+        ),
+      ),
     );
   }
 }

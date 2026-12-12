@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,30 +7,76 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shell_colors.dart';
+import '../../../core/constants/legal_links.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/app_sharing.dart';
+import '../../../core/utils/web_launcher.dart';
+import '../../../logic/settings/locale_provider.dart';
 import '../../../logic/auth/auth_provider.dart';
+import '../../../logic/reports/report_delivery.dart';
 import '../shared/app_logo.dart';
+import '../shared/app_popup.dart';
+import 'rate_app_sheet.dart';
 import '../shared/app_snackbar.dart';
 import '../shared/language_toggle_button.dart';
 import '../shared/theme_toggle_button.dart';
 
+/// Route-slot markers for drawer entries that run an action instead of opening a screen (same
+/// idea as [LegalLinks.privacyRouteMarker]).
+const _shareAppMarker = '#share-app';
+const _rateAppMarker = '#rate-app';
+const _exportDataMarker = '#export-data';
+
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
+  Future<void> _shareApp(BuildContext context, WidgetRef ref, AppLocalizations l10n) async {
+    final language = ref.read(localeProvider).languageCode;
+    try {
+      await shareApp(language, l10n);
+    } catch (_) {
+      if (context.mounted) AppSnackBar.showError(context, l10n.unexpectedError);
+    }
+  }
+
+  /// Asks first: the file is NOT encrypted, so the person must know that before it leaves.
+  Future<void> _exportData(BuildContext context, WidgetRef ref, AppLocalizations l10n) async {
+    final shell = context.shellColors;
+    final confirmed = await showAppPopup<bool>(
+      context: context,
+      builder: (dialogContext) => AppPopup(
+        title: l10n.exportAllDataTitle,
+        icon: Icons.save_alt_rounded,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel, style: TextStyle(color: shell.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.exportAllDataConfirm, style: TextStyle(color: shell.accent, fontWeight: FontWeight.w700)),
+          ),
+        ],
+        child: Text(l10n.exportAllDataBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      final exported = await exportAllData(ref, l10n);
+      if (!exported && context.mounted) AppSnackBar.showError(context, l10n.exportAllDataEmpty);
+    } catch (_) {
+      if (context.mounted) AppSnackBar.showError(context, l10n.exportFailedMessage);
+    }
+  }
+
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref, AppLocalizations l10n) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppPopup<bool>(
       context: context,
       builder: (dialogContext) {
-        // Styled explicitly with the shell's own colors — previously this AlertDialog had NO
-        // color styling at all, which is exactly what made the title/body text unreadable: it
-        // silently inherited whatever the ambient Material default happened to be for the
-        // current brightness instead of Dyooni's own navy/gold identity.
         final dShell = dialogContext.shellColors;
-        return AlertDialog(
-          backgroundColor: dShell.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text(l10n.logoutConfirmTitle, style: AppTextStyles.title(dialogContext).copyWith(color: dShell.textPrimary)),
-          content: Text(l10n.logoutConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
+        return AppPopup(
+          title: l10n.logoutConfirmTitle,
+          icon: Icons.logout_rounded,
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -39,6 +87,7 @@ class AppDrawer extends ConsumerWidget {
               child: Text(l10n.drawerLogout, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.logoutConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -54,7 +103,41 @@ class AppDrawer extends ConsumerWidget {
       // Intentionally swallowed — Firebase's own auth state is the actual source of truth here,
       // and we still navigate below regardless of what happened in the other sign-out calls.
     }
-    if (context.mounted) context.go('/login');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      context.go('/login');
+    }
+  }
+
+  /// A real route is pushed; [LegalLinks.privacyRouteMarker] opens the hosted privacy policy in
+  /// the browser (in the app's current language); `null` is an honest "coming soon".
+  Future<void> _open(BuildContext context, WidgetRef ref, AppLocalizations l10n, String? route) async {
+    if (route == null) {
+      _showComingSoon(context, l10n);
+      return;
+    }
+    if (route == _shareAppMarker) {
+      await _shareApp(context, ref, l10n);
+      return;
+    }
+    if (route == _rateAppMarker) {
+      await showRateAppSheet(context);
+      return;
+    }
+    if (route == _exportDataMarker) {
+      await _exportData(context, ref, l10n);
+      return;
+    }
+    if (route == LegalLinks.privacyRouteMarker) {
+      final languageCode = ref.read(localeProvider).languageCode;
+      try {
+        await launchWebPage(Uri.parse(LegalLinks.privacyPolicy(languageCode)));
+      } catch (_) {
+        if (context.mounted) AppSnackBar.showError(context, l10n.unexpectedError);
+      }
+      return;
+    }
+    unawaited(context.push(route));
   }
 
   void _showComingSoon(BuildContext context, AppLocalizations l10n) {
@@ -75,22 +158,26 @@ class AppDrawer extends ConsumerWidget {
     // "تواصل معنا" and "حول التطبيق" now both point at real screens too (ContactUsScreen /
     // AboutScreen) — see core/routes/app_router.dart.
     final items = <(IconData, String, String?)>[
-      (Icons.workspace_premium_outlined, l10n.drawerAdsRemoval, null),
-      (Icons.chat_outlined, l10n.drawerContactUs, '/contact-us'),
-      (Icons.card_giftcard_outlined, l10n.drawerFreePoints, null),
-      (Icons.person_outline, l10n.drawerPersonalData, '/personal-data'),
+      // Hidden until they are built (they only showed a "coming soon" message). Uncomment to bring
+      // them back — their texts and the "coming soon" handling are still in place:
+      // (Icons.workspace_premium_outlined, l10n.drawerAdsRemoval, null),
+      // (Icons.card_giftcard_outlined, l10n.drawerFreePoints, null),
+      (Icons.account_circle_outlined, l10n.profileTitle, '/profile'),
+      (Icons.badge_outlined, l10n.drawerPersonalData, '/personal-data'),
       (Icons.settings_outlined, l10n.drawerSettings, '/general-settings'),
-      (Icons.notifications_active_outlined, l10n.drawerAutoBalanceAlerts, null),
+      (Icons.notifications_active_outlined, l10n.drawerAutoBalanceAlerts, '/auto-messages'),
       (Icons.category_outlined, l10n.drawerCategories, '/categories'),
       (Icons.attach_money_outlined, l10n.drawerCurrencies, '/currencies'),
       (Icons.save_alt_outlined, l10n.drawerLocalBackup, '/local-backup'),
       (Icons.cloud_outlined, l10n.drawerGoogleBackup, '/drive-backup'),
       (Icons.sync_outlined, l10n.drawerGoogleDriveSync, '/drive-backup'),
-      (Icons.dns_outlined, l10n.drawerSendDatabase, null),
-      (Icons.share_outlined, l10n.drawerShareApp, null),
-      (Icons.star_outline, l10n.drawerRateApp, null),
-      (Icons.privacy_tip_outlined, l10n.drawerPrivacyPolicy, null),
-      (Icons.support_agent_outlined, l10n.drawerSupport, null),
+      (Icons.dns_outlined, l10n.drawerSendDatabase, _exportDataMarker),
+      (Icons.share_outlined, l10n.drawerShareApp, _shareAppMarker),
+      (Icons.star_outline, l10n.drawerRateApp, _rateAppMarker),
+      (Icons.privacy_tip_outlined, l10n.drawerPrivacyPolicy, LegalLinks.privacyRouteMarker),
+      // "الدعم الفني" and the old "تواصل معنا" were the same thing (WhatsApp / call / email), so
+      // there is one entry now, with the support name.
+      (Icons.support_agent_outlined, l10n.drawerSupport, '/contact-us'),
       (Icons.info_outline_rounded, l10n.drawerAbout, '/about'),
     ];
 
@@ -147,7 +234,7 @@ class AppDrawer extends ConsumerWidget {
                     ListTile(
                       leading: Icon(icon, color: shell.textSecondary, size: 20),
                       title: Text(label, style: AppTextStyles.bodySecondary(context).copyWith(color: shell.textPrimary)),
-                      onTap: () => route != null ? context.push(route) : _showComingSoon(context, l10n),
+                      onTap: () => _open(context, ref, l10n, route),
                     ),
                 ],
               ),

@@ -44,6 +44,12 @@ void main() {
       expect(clean('نعم، حفظ، تعديل، إلغاء.'), '');
     });
 
+    test('a whole prompt sentence (or several in a row) is an echo; its tail alone is real speech', () {
+      expect(clean('دين لفلان عليه خمسة آلاف ريال.'), '');
+      expect(clean('دين لفلان عليه خمسة آلاف ريال. سدد ثلاثة آلاف وخمسمائة ريال.'), '');
+      expect(clean('عليه خمسة آلاف ريال'), 'عليه خمسة آلاف ريال');
+    });
+
     test('one-word answers that also occur in the prompt are kept', () {
       expect(clean('حفظ.'), 'حفظ');
       expect(clean('نعم'), 'نعم');
@@ -68,6 +74,16 @@ void main() {
       expect(amountOf('عليه 5000 ريال.'), 5000);
       expect(amountOf('عليه ٥,٠٠٠ ريال'), 5000);
       expect(amountOf('عليه 5 آلاف ريال'), 5000);
+    });
+  });
+
+  group('known confusions after an amount', () {
+    test('خيال right after a number becomes ريال', () {
+      expect(clean('احمد عليه خمسة الاف خيال'), 'احمد عليه خمسة الاف ريال');
+      expect(clean('عليه 3000 خيال'), 'عليه 3000 ريال');
+    });
+    test('خيال in an ordinary sentence is untouched', () {
+      expect(clean('هذا خيال علمي'), 'هذا خيال علمي');
     });
   });
 }

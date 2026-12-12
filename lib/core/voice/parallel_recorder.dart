@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import 'voice_log.dart';
 import 'wav_file_writer.dart';
 
 /// Keeps a copy of the person's voice as a .wav WHILE the system/cloud recognizer is listening,
@@ -23,6 +23,10 @@ class ParallelRecorder {
   ParallelRecorder({this.sampleRate = 16000});
 
   final int sampleRate;
+
+  /// Receives every captured PCM16 chunk (used to feed the system recognizer — see
+  /// NativeSpeechBridge). Set before [start].
+  void Function(Uint8List chunk)? onChunk;
 
   /// Same floor and minimum length the Whisper engine uses to call a recording "dead" / too short.
   static const _silentPeak = 0.003;
@@ -79,7 +83,7 @@ class ParallelRecorder {
       );
       _sub = stream.listen(_onChunk, onError: (_) {});
     } catch (e) {
-      debugPrint('[voice] cloud parallel recording could not start: $e');
+      VoiceLog.d('recorder', 'cloud parallel recording could not start: $e');
       await _discard();
     }
   }
@@ -93,6 +97,7 @@ class ParallelRecorder {
     }
     _peak = peak;
     _bytes += chunk.length;
+    onChunk?.call(chunk);
     _queue = _queue.then((_) => _wav?.write(chunk)).catchError((_) {});
   }
 
@@ -115,7 +120,7 @@ class ParallelRecorder {
     final peak = _peak;
     await _finish();
     final ms = bytes * 1000 ~/ (sampleRate * 2);
-    debugPrint('[voice] cloud parallel recording: ms=$ms peak=${peak.toStringAsFixed(3)}');
+    VoiceLog.d('recorder', 'cloud parallel recording: ms=$ms peak=${peak.toStringAsFixed(3)}');
     if (path == null) return null;
     if (ms < _minAudioMs || peak < _silentPeak) {
       await _delete(path);

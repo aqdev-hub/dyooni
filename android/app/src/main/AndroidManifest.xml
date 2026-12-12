@@ -1,6 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- إشعارات تذكير السداد: إذن الإظهار (أندرويد 13+) وإعادة الجدولة بعد إعادة تشغيل الجهاز. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Used by the system/cloud recognizer on Android devices when a Bluetooth headset is the
          active input. Android 12+ uses BLUETOOTH_CONNECT below; these cover older devices. -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -20,7 +24,10 @@
          surfaces this as a real error message once the permission truly is denied — but that
          message can never fix a permission the manifest itself never declared). -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <!-- The app only READS a contact (picker, readonly). Writing contacts is never needed, and the
+         plugin's own manifest would otherwise add the permission back: remove it explicitly so the
+         store listing does not show a sensitive permission the app does not use. -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" tools:node="remove" />
     <!-- ===== جهات الاتصال — نهاية الإضافة ===== -->
     <!-- ===== النسخ الاحتياطي المحلي — بداية الإضافة =====
          مطلوب فقط لكتابة ملف .dyoonibackup مباشرة داخل Download/ديوني بدل نافذة اختيار مسار:
@@ -114,6 +121,15 @@
             </intent-filter>
         </activity>
         <!-- ===== Facebook Login SDK — نهاية الإضافة ===== -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- Required to query activities that can process text, see:
@@ -127,9 +143,19 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Required on Android 11+ for flutter_tts: without it the app cannot see the installed
+             text-to-speech engine, so every spoken reply stays silent. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Opening web pages (privacy policy) from the app. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
         </intent>
         <!-- يسمح لتطبيق ديوني بالتحقق من وجود تطبيق فيسبوك/Messenger المثبت على الجهاز
              (Android 11+ يتطلب هذا التصريح صراحة بسبب Package Visibility) -->

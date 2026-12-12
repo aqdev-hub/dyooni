@@ -1,5 +1,7 @@
 import '../../data/models/account.dart';
+import '../../data/models/currency_type.dart';
 import 'arabic_number_parser.dart';
+import 'spoken_currency.dart';
 
 /// Pure, deterministic command parser. It has no plugin/UI dependency, which
 /// makes it safe to test and replace only the STT service later.
@@ -60,7 +62,9 @@ class VoiceCommandParser {
     return ArabicNumberParser.extract(_tokens(prepared));
   }
 
-  VoiceCommandDraft parse(String transcript, {DateTime? now}) {
+  /// [currencies] = the person's own currency list. When given, the spoken currency is matched
+  /// against THOSE names (see SpokenCurrency); without it the legacy fixed codes are used.
+  VoiceCommandDraft parse(String transcript, {DateTime? now, List<CurrencyType>? currencies}) {
     final prepared = _prepare(transcript);
     // A stated date must never compete with the real amount (class doc point 4), nor leak into
     // the name/details — so it is cut out of the text before tokenizing.
@@ -75,9 +79,12 @@ class VoiceCommandParser {
 
     final lower = cleanedText.toLowerCase();
     final direction = _direction(cleanTokens.where((t) => t.isNotEmpty).toList());
-    final (currencyCode, currencyUnsupported) = _currency(lower);
+    final (currencyCode, currencyUnsupported) = currencies == null
+        ? _currency(lower)
+        : _personCurrency(lower, currencies);
     final date = _date(prepared.toLowerCase(), now ?? DateTime.now());
-    final accountName = _accountName(cleanTokens, extraction);
+    final rawName = _accountName(cleanTokens, extraction);
+    final accountName = rawName == null ? null : joinCompoundNames(rawName);
     final details = _details(cleanedText);
     return VoiceCommandDraft(
       transcript: transcript.trim(),
@@ -163,6 +170,30 @@ class VoiceCommandParser {
   /// unsupported)` — `unsupported` is `true` only when the speaker clearly named a REAL currency
   /// that isn't one of these (see class doc comment point 6), so the caller can ask them to
   /// repeat a supported one instead of silently mis-recording the entry's currency.
+  /// Same question as [_currency], answered from the person's own list.
+  static (String code, bool unsupported) _personCurrency(String value, List<CurrencyType> currencies) {
+    final id = SpokenCurrency.match(value, currencies);
+    if (id != null) return (id, false);
+    // A bare «ريال» (Yemeni? Saudi? …): only the person's own ريال currencies are possible.
+    // One candidate → it is that one; several → ask which, never guess.
+    final riyals = SpokenCurrency.riyalChoices(value, currencies);
+    if (riyals.length == 1) return (riyals.first.id, false);
+    if (riyals.length >= 2) return (defaultCurrencyId, true);
+    // A currency the person has not added (e.g. "يورو") must be asked about, never silently
+    // recorded as the default one.
+    if (SpokenCurrency.namesUnknownCurrency(value, currencies) || _containsAny(value, _unsupportedMarkers)) {
+      return (defaultCurrencyId, true);
+    }
+    // Nothing (or only a bare "ريال") said: the default currency.
+    return (defaultCurrencyId, false);
+  }
+
+  static const _unsupportedMarkers = [
+    'يورو', 'استرليني', 'جنيه استرليني', 'ين ياباني', 'روبية',
+    'ريال قطري', 'ريال عماني', 'ريال بحريني', 'دولار كندي', 'دولار استرالي',
+    'يوان', 'وون', 'ليرة',
+  ];
+
   static (String code, bool unsupported) _currency(String value) {
     // Checked BEFORE the supported-currency checks below, since some of these share a substring
     // with a supported currency's own keyword (e.g. "ريال قطري" contains "ريال", which alone
@@ -287,6 +318,28 @@ class VoiceCommandParser {
       if (directionKeys.contains(keys[i])) return collect(i + 1);
     }
     return null;
+  }
+
+  /// «عبد القدوس» → «عبدالقدوس». Speech recognizers split the compound names built on «عبد»
+  /// ("عبدالله", "عبدالوهاب", "عبدربه") into two words; saved accounts have them as one, so the
+  /// split version used to create a second account for the same person. «عبد» is joined to the
+  /// next word when that word is a «ال…» name or «رب/ربه».
+  static String joinCompoundNames(String name) {
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final out = <String>[];
+    for (var i = 0; i < words.length; i++) {
+      final w = words[i];
+      if (w == 'عبد' && i + 1 < words.length) {
+        final next = words[i + 1];
+        if (next.startsWith('ال') || next == 'رب' || next == 'ربه') {
+          out.add('$w$next');
+          i++;
+          continue;
+        }
+      }
+      out.add(w);
+    }
+    return out.join(' ');
   }
 
   /// Whether [name] has at least two words (a first name and a last name) — the same rule the

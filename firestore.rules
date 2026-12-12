@@ -29,9 +29,29 @@ service cloud.firestore {
     // phone->email pairs guessable by anyone who can reach Firestore. Acceptable for now: this
     // rule fixes a fully broken feature; hardening it further (e.g. a Cloud Function proxy
     // instead of direct client reads) is a separate, larger change and is listed in the report.
-    match /phone_lookup/{phone} {
+    // The newest-release description the app reads to offer an update (app_config/release).
+    // Public read (the check runs before/without sign-in); NO client write — it is edited from the
+    // Firebase console, which is not subject to these rules.
+    match /app_config/{doc} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Hardened: a single mapping can still be read before sign-in (that is its purpose), but the
+    // directory can no longer be LISTED, a mapping can only be created under the caller's own uid,
+    // and only that owner can change or delete it — so nobody can re-point another person's phone
+    // number at their own e-mail. (Old documents without a uid become read-only; re-saved on the
+    // owner's next sign-up flow or by an admin from the console.)
+    match /phone_lookup/{phone} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['email', 'uid'])
+                    && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null
+                    && resource.data.get('uid', '') == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.get('uid', '') == request.auth.uid;
     }
   }
 }

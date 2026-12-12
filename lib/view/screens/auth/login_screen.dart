@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/feature_flags.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../logic/auth/auth_provider.dart';
 import '../../widgets/auth/social_login_button.dart';
 import '../../widgets/shared/app_logo.dart';
+import '../../widgets/shared/app_popup.dart';
 import '../../widgets/shared/app_snackbar.dart';
 import '../../widgets/shared/app_text_field.dart';
 import '../../widgets/shared/language_toggle_button.dart';
@@ -46,6 +48,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       'userDisabled' => l10n.userDisabled,
       'tooManyRequests' => l10n.tooManyRequests,
       'networkUnreachable' => l10n.networkUnreachable,
+      'socialLoginUnavailable' => l10n.socialLoginUnavailable,
       _ => l10n.unexpectedError,
     };
   }
@@ -54,6 +57,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final state = ref.read(loginControllerProvider);
     if (!mounted) return;
     if (state.hasError) {
+      // A cancelled social sign-in is the person's own choice — stay on this screen, say nothing.
+      if ((state.error as dynamic).code == 'cancelled') return;
       AppSnackBar.showError(context, _errorMessage(l10n, state.error!));
       return;
     }
@@ -87,12 +92,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final l10n = AppLocalizations.of(context)!;
     final emailController = TextEditingController(text: _identifierController.text.trim());
 
-    final email = await showDialog<String>(
+    final email = await showAppPopup<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(l10n.forgotPasswordDialogTitle, style: AppTextStyles.title(dialogContext)),
-        content: Column(
+      builder: (dialogContext) => AppPopup(
+        title: l10n.forgotPasswordDialogTitle,
+        icon: Icons.lock_reset_rounded,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(emailController.text.trim()),
+            child: Text(l10n.sendResetLink, style: const TextStyle(color: AppColors.gold)),
+          ),
+        ],
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -109,16 +124,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(emailController.text.trim()),
-            child: Text(l10n.sendResetLink, style: const TextStyle(color: AppColors.gold)),
-          ),
-        ],
       ),
     );
 
@@ -222,13 +227,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onPressed: isLoading ? null : _submitWithGoogle,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SocialLoginButton(
-                          provider: SocialProvider.facebook,
-                          onPressed: isLoading ? null : _submitWithFacebook,
+                      if (FeatureFlags.facebookLoginEnabled) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SocialLoginButton(
+                            provider: SocialProvider.facebook,
+                            onPressed: isLoading ? null : _submitWithFacebook,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 24),

@@ -320,7 +320,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerGoogleDriveSync => 'Sync data to Google Drive';
 
   @override
-  String get drawerSendDatabase => 'Send database';
+  String get drawerSendDatabase => 'Export all data';
 
   @override
   String get drawerShareApp => 'Share app';
@@ -590,6 +590,75 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceBluetoothDisconnected =>
       'Bluetooth connection was interrupted';
+
+  @override
+  String get voiceBtActivatingTitle => 'Activating Bluetooth mode…';
+
+  @override
+  String get voiceBtSearchingSubtitle => 'Looking for an available Bluetooth headset to connect to';
+
+  @override
+  String get voiceBtPairingHint => 'Make sure the headset is near the phone and in pairing mode if it is not already connected.';
+
+  @override
+  String get voiceBtStepInit => 'Setup';
+
+  @override
+  String get voiceBtStepConnect => 'Connect';
+
+  @override
+  String get voiceBtStepSearching => 'Searching';
+
+  @override
+  String get voiceBtConnectedTitle => 'Headset connected';
+
+  @override
+  String get voiceBtConnectedSubtitle => 'Connected successfully. Continuous listening is on.';
+
+  @override
+  String get voiceBtConnectedBadge => 'Connected';
+
+  @override
+  String get voiceBtWakeWaiting => 'Waiting for the wake word';
+
+  @override
+  String get voiceBtWakeHeard => 'Wake word heard';
+
+  @override
+  String get voiceBtWakeWaitingHint => 'The wake word is listened for through the headset, in the background, until you say it.';
+
+  @override
+  String get voiceBtReadyNow => 'Go ahead, I am ready. Speak now.';
+
+  @override
+  String get voiceBtStop => 'Stop Bluetooth mode';
+
+  @override
+  String get voiceBtStopTip => 'You can stop Bluetooth mode at any time with the button above.';
+
+  @override
+  String get voiceBtDeviceUnknown => 'Bluetooth headset';
+
+  @override
+  String get voiceBtOffTitle => 'Bluetooth is off';
+
+  @override
+  String get voiceBtOffBody => 'Turn Bluetooth on in the phone settings, then come back and try again.';
+
+  @override
+  String get voiceBtNotFoundTitle => 'No headset found';
+
+  @override
+  String get voiceBtNotFoundBody => 'Make sure the headset is on, close to the phone and paired with it, then try again.';
+
+  @override
+  String get voiceBtDroppedTitle => 'The headset disconnected';
+
+  @override
+  String get voiceBtDroppedBody => 'It may have moved out of range or switched off. It will reconnect by itself as soon as it is back, or you can retry now.';
+
+  @override
+  String get voiceBtOpenSettings => 'Open Bluetooth settings';
 
   @override
   String get voiceBluetoothRetry => 'Retry';
@@ -1035,6 +1104,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whisperOptionAccurateTitle =>
       'Accurate';
+
+  @override
+  String get whisperOptionFastTitle => 'Fast';
+
+  @override
+  String get whisperOptionFastSubtitle =>
+      'About 60 MB — much faster but less accurate in Arabic';
+
+  @override
+  String get whisperOptionArabicFastTitle =>
+      'Arabic fast (experimental)';
+
+  @override
+  String get whisperOptionArabicFastSubtitle =>
+      'About 166 MB — NVIDIA FastConformer built for Arabic (CC-BY-4.0). Try it and compare';
 
   @override
   String get whisperOptionAccurateSubtitle =>
@@ -1522,4 +1606,759 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceYouCanSayExamples => '"Yes" or "Save" or "Edit the amount to 3500"';
+
+  @override
+  String get reportMonthHeader => 'Month';
+
+  @override
+  String get reportNetHeader => 'Net';
+
+  @override
+  String get reportAccountsCountHeader => 'Accounts';
+
+  @override
+  String get reportOpeningBalance => 'Opening balance';
+
+  @override
+  String get reportClosingBalance => 'Closing balance';
+
+  @override
+  String get reportMonthTotal => 'Month total';
+
+  @override
+  String get reportGrandTotal => 'Total';
+
+  @override
+  String get reportNoDataMessage => 'No entries in the selected period or category';
+
+  @override
+  String get shareAppSubject => 'Dyooni app';
+
+  @override
+  String shareAppMessage(String url) {
+    return 'Dyooni helps you track debts and manage accounts with customers and suppliers, with Arabic voice entry.\nGet it here:\n$url';
+  }
+
+  @override
+  String get rateSheetTitle => 'How do you like Dyooni?';
+
+  @override
+  String get rateSheetSubtitle => 'Tap the number of stars';
+
+  @override
+  String get rateHighBody => 'Glad you like it! Share it with someone who could use it.';
+
+  @override
+  String get rateStoreButton => 'Rate on the store';
+
+  @override
+  String get rateLowBody => 'Sorry it fell short. What could we improve?';
+
+  @override
+  String get rateFeedbackHint => 'Write your feedback here (optional)';
+
+  @override
+  String get rateSendWhatsapp => 'Send via WhatsApp';
+
+  @override
+  String get rateSendEmail => 'Send by email';
+
+  @override
+  String get rateEmailSubject => 'Dyooni feedback';
+
+  @override
+  String rateFeedbackMessage(String stars, String note) {
+    return 'My rating of Dyooni: $stars of 5\n$note';
+  }
+
+  @override
+  String get exportAllDataTitle => 'Export all data';
+
+  @override
+  String get exportAllDataBody => 'An Excel file with all accounts and entries will be created. It is NOT encrypted — share it only with people you trust.\nFor a restorable backup use local backup instead.';
+
+  @override
+  String get exportAllDataConfirm => 'Export';
+
+  @override
+  String get exportAllDataEmpty => 'There is no data to export yet';
+
+  @override
+  String get exportAccountsHeading => 'Accounts';
+
+  @override
+  String get exportEntriesHeading => 'Entries';
+
+  @override
+  String get exportAllDataFileTitle => 'All Dyooni data';
+
+  @override
+  String get createdDateLabel => 'Created on';
+
+  @override
+  String get transferTitle => 'Transfer';
+
+  @override
+  String get transferThisAccount => 'This account';
+
+  @override
+  String get transferFromHere => 'From this account';
+
+  @override
+  String get transferToHere => 'To this account';
+
+  @override
+  String get transferOtherAccount => 'Other account';
+
+  @override
+  String get transferChooseAccount => 'Choose the other account';
+
+  @override
+  String get transferSearchHint => 'Search accounts';
+
+  @override
+  String get transferNoOtherAccounts => 'There are no other accounts to transfer with. Add another account first.';
+
+  @override
+  String get transferNoteHint => 'Note (optional)';
+
+  @override
+  String get transferSave => 'Make the transfer';
+
+  @override
+  String get transferPreviewTitle => 'Transfer summary';
+
+  @override
+  String transferPreviewDebit(String name, String amount, String balance) {
+    return '$name: $amount is deducted → balance after: $balance';
+  }
+
+  @override
+  String transferPreviewCredit(String name, String amount, String balance) {
+    return '$name: $amount is added → balance after: $balance';
+  }
+
+  @override
+  String get transferSameAccount => 'You cannot transfer to the same account';
+
+  @override
+  String transferDetailsTo(String name) {
+    return 'Transfer to $name';
+  }
+
+  @override
+  String transferDetailsFrom(String name) {
+    return 'Transfer from $name';
+  }
+
+  @override
+  String get transferSuccess => 'Transfer completed';
+
+  @override
+  String get transferEntryTitle => 'This entry is part of a transfer';
+
+  @override
+  String get transferEntryBody => 'You can delete the whole transfer (both accounts) or edit only this entry. Editing one side does not change the other.';
+
+  @override
+  String get transferDeleteBoth => 'Delete the whole transfer';
+
+  @override
+  String get transferEditOne => 'Edit this entry only';
+
+  @override
+  String get transferDeleted => 'Transfer deleted from both accounts';
+
+  @override
+  String messageSheetTitle(String name) {
+    return 'Message to $name';
+  }
+
+  @override
+  String get messageNoPhoneTitle => 'This account has no phone number';
+
+  @override
+  String get messageNoPhoneBody => 'Add a phone number in “Edit account” to send messages directly.';
+
+  @override
+  String get messageChooseTemplate => 'Choose a message type';
+
+  @override
+  String get messageTemplateFriendly => 'Friendly reminder';
+
+  @override
+  String get messageTemplateDemand => 'Payment request';
+
+  @override
+  String get messageTemplateThanks => 'Thanks after payment';
+
+  @override
+  String get messageTemplateStatement => 'Account statement';
+
+  @override
+  String get messageTemplateConfirm => 'Balance confirmation';
+
+  @override
+  String messageBodyFriendly(String name, String balance) {
+    return 'Hello $name,\nA friendly reminder that the amount due is $balance.\nPlease settle it when you can. Thank you!';
+  }
+
+  @override
+  String messageBodyDemand(String name, String balance) {
+    return 'Hello $name,\nThe amount you owe is $balance.\nPlease pay it soon or let us know a suitable date.';
+  }
+
+  @override
+  String messageBodyThanks(String name, String balance) {
+    return 'Hello $name,\nThank you for the payment.\nYour balance is now: $balance.';
+  }
+
+  @override
+  String messageBodyConfirm(String name, String balance) {
+    return 'Hello $name,\nTo confirm: your balance with us is $balance.\nPlease tell us if anything looks wrong.';
+  }
+
+  @override
+  String messageBodyStatement(String name, String lines, String balance) {
+    return 'Hello $name,\nYour account statement (latest entries):\n$lines\nBalance: $balance';
+  }
+
+  @override
+  String messageStatementLine(String date, String amount, String direction, String details) {
+    return '$date  $amount  $direction  $details';
+  }
+
+  @override
+  String get messageEditHint => 'You can edit the message before sending';
+
+  @override
+  String get messageSendWhatsapp => 'WhatsApp';
+
+  @override
+  String get messageSendSms => 'SMS';
+
+  @override
+  String get messageCopy => 'Copy';
+
+  @override
+  String get messageCopied => 'Message copied';
+
+  @override
+  String get messageSendFailed => 'Could not open the messaging app';
+
+  @override
+  String messageLastSent(String date) {
+    return 'Last sent: $date';
+  }
+
+  @override
+  String get messageBalanceNone => 'no balance';
+
+  @override
+  String get reminderSheetTitle => 'Payment reminders';
+
+  @override
+  String get reminderAdd => 'Add reminder';
+
+  @override
+  String get reminderEmpty => 'No reminders for this account yet';
+
+  @override
+  String get reminderDateLabel => 'Date';
+
+  @override
+  String get reminderTimeLabel => 'Time';
+
+  @override
+  String get reminderRepeatLabel => 'Repeat';
+
+  @override
+  String get reminderRepeatNone => 'Once';
+
+  @override
+  String get reminderRepeatWeekly => 'Weekly';
+
+  @override
+  String get reminderRepeatMonthly => 'Monthly';
+
+  @override
+  String get reminderNoteHint => 'Note (optional)';
+
+  @override
+  String get reminderSave => 'Save reminder';
+
+  @override
+  String get reminderPastTime => 'Choose a time in the future';
+
+  @override
+  String reminderNext(String when) {
+    return 'Next: $when';
+  }
+
+  @override
+  String get reminderFinished => 'This reminder has finished';
+
+  @override
+  String get reminderDeleted => 'Reminder deleted';
+
+  @override
+  String get reminderSaved => 'Reminder saved';
+
+  @override
+  String get reminderPermissionDenied => 'Notifications are off for Dyooni. Turn them on in the phone settings to receive reminders.';
+
+  @override
+  String reminderNotifTitle(String name) {
+    return 'Reminder: $name';
+  }
+
+  @override
+  String get reminderNotifBody => 'Time to follow up on this account';
+
+  @override
+  String get reminderChannelName => 'Payment reminders';
+
+  @override
+  String get reminderChannelDescription => 'Reminders to follow up on or settle accounts';
+
+  @override
+  String get reminderDeleteConfirm => 'Delete this reminder?';
+
+  @override
+  String get rateOnPageButton => 'Rate on the app page';
+
+  @override
+  String get menuSendMessage => 'Send a message';
+
+  @override
+  String get menuAddReminder => 'Add a reminder';
+
+  @override
+  String get menuQuickCurrency => 'Quick currency switch';
+
+  @override
+  String get menuIssueReport => 'Issue a report';
+
+  @override
+  String get menuTransferAmount => 'Transfer an amount';
+
+  @override
+  String get menuRateApp => 'Give us five stars';
+
+  @override
+  String get autoSettingsTitle => 'Automatic message settings';
+
+  @override
+  String get autoIntroCard => 'After you save an entry, a ready message with the amount and balance appears so you can send it to the account holder in one tap. No app can send a message for you without your approval, so it opens ready in WhatsApp or Messages and you press Send.';
+
+  @override
+  String get autoSectionBehavior => 'Behaviour';
+
+  @override
+  String get autoEnableTitle => 'Offer a balance message after saving an entry';
+
+  @override
+  String get autoChannelTitle => 'Preferred app for sending';
+
+  @override
+  String get autoChannelSms => 'Text message (SMS)';
+
+  @override
+  String get autoChannelWhatsapp => 'WhatsApp';
+
+  @override
+  String get autoChannelAsk => 'Choose every time';
+
+  @override
+  String get autoContentTitle => 'Message content';
+
+  @override
+  String get autoContentBalanceOnly => 'Balance only';
+
+  @override
+  String get autoContentDetailed => 'With details (entry note and recent entries)';
+
+  @override
+  String get autoSkipPreviewTitle => 'Open the app directly, no preview';
+
+  @override
+  String get autoSkipPreviewSubtitle => 'The message is written and opened in the chosen app right after saving.';
+
+  @override
+  String get autoShowDate => 'Show the entry date';
+
+  @override
+  String get autoShowAllCurrencies => 'Show the account\'s balances in other currencies';
+
+  @override
+  String get autoMinAmountTitle => 'Minimum amount';
+
+  @override
+  String get autoMinAmountHint => 'Entries below this amount do not offer a message. Leave 0 to include every entry.';
+
+  @override
+  String get autoSectionTexts => 'Edit the message wording';
+
+  @override
+  String get autoTextsHint => 'Leave a field empty to use the default text.';
+
+  @override
+  String get autoFieldIntro => 'Introduction';
+
+  @override
+  String get autoFieldBusiness => 'Business name';
+
+  @override
+  String get autoFieldHolderOwes => 'Wording: amount the holder owes';
+
+  @override
+  String get autoFieldOwedToHolder => 'Wording: amount owed to the holder';
+
+  @override
+  String get autoFieldTotalHolderOwes => 'Total wording: holder owes';
+
+  @override
+  String get autoFieldTotalOwedToHolder => 'Total wording: owed to holder';
+
+  @override
+  String get autoFieldHolderOwesNote => 'Payment note (added when the holder owes)';
+
+  @override
+  String get autoFieldSettledNote => 'Settled note';
+
+  @override
+  String get autoFieldDetailsPrefix => 'Details prefix';
+
+  @override
+  String get autoFieldFooter => 'Closing line';
+
+  @override
+  String get autoResetTexts => 'Restore default wording';
+
+  @override
+  String get autoPreviewTitle => 'Message preview';
+
+  @override
+  String get autoDefaultIntro => 'Notice from';
+
+  @override
+  String get autoDefaultHolderOwes => 'You owe the amount of';
+
+  @override
+  String get autoDefaultOwedToHolder => 'You are owed the amount of';
+
+  @override
+  String get autoDefaultTotalHolderOwes => 'Remaining you owe';
+
+  @override
+  String get autoDefaultTotalOwedToHolder => 'Remaining in your favour';
+
+  @override
+  String get autoDefaultSettled => 'Balance fully settled';
+
+  @override
+  String get autoDefaultDetailsPrefix => 'For';
+
+  @override
+  String get autoDateLabel => 'Date';
+
+  @override
+  String get autoRecentHeader => 'Recent entries';
+
+  @override
+  String get autoShortHolderOwes => 'you owe';
+
+  @override
+  String get autoShortOwedToHolder => 'owed to you';
+
+  @override
+  String get autoSampleName => 'Account name';
+
+  @override
+  String get autoSampleDetails => 'Entry note';
+
+  @override
+  String autoAccountTitle(String name) {
+    return 'Automatic messages for $name';
+  }
+
+  @override
+  String get autoAccountTypeTitle => 'Automatic message type for this account';
+
+  @override
+  String get autoAccountBalanceOnly => 'Balance only';
+
+  @override
+  String get autoAccountDetailed => 'Detailed';
+
+  @override
+  String get autoAccountDefault => 'Default from settings';
+
+  @override
+  String get autoAccountOff => 'Turn automatic messages off';
+
+  @override
+  String get autoAccountChannelTitle => 'Preferred app for sending';
+
+  @override
+  String get autoAccountNoPhone => 'This account has no phone number. Add one so a message can be prepared for it.';
+
+  @override
+  String get autoAccountOpenGlobal => 'Open general settings';
+
+  @override
+  String autoPromptTitle(String name) {
+    return 'Send a balance notice to $name?';
+  }
+
+  @override
+  String get autoPromptSendWhatsapp => 'Send via WhatsApp';
+
+  @override
+  String get autoPromptSendSms => 'Send via SMS';
+
+  @override
+  String get autoPromptSend => 'Send';
+
+  @override
+  String get autoPromptSkip => 'Skip';
+
+  @override
+  String get autoPromptNoPhone => 'No phone number on this account, so no message was prepared.';
+
+  @override
+  String get autoSendFailed => 'Could not open the app to send the message';
+
+  @override
+  String get menuAutoMessages => 'Automatic message settings';
+
+  @override
+  String get homeSortNameNewest => 'Newest first';
+
+  @override
+  String get homeSortNameOldest => 'Oldest first';
+
+  @override
+  String get homeSortNameNameAsc => 'Name (A → Z)';
+
+  @override
+  String get homeSortNameNameDesc => 'Name (Z → A)';
+
+  @override
+  String get homeSortNameBalanceDesc => 'Largest balance';
+
+  @override
+  String get homeSortNameBalanceAsc => 'Smallest balance';
+
+  @override
+  String get homeSortNameRecentActivity => 'Latest activity';
+
+  @override
+  String homeSortPrefix(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String get homeArrangeTitle => 'Sort & filter accounts';
+
+  @override
+  String get homeSortSectionTitle => 'Sort by';
+
+  @override
+  String get homeFilterSectionTitle => 'Filter by status';
+
+  @override
+  String get homeFilterAll => 'All';
+
+  @override
+  String get homeFilterSettled => 'Settled';
+
+  @override
+  String get homeArrangeReset => 'Reset';
+
+  @override
+  String get homeArrangeDone => 'Done';
+
+  @override
+  String get menuDateSearch => 'Search by date';
+
+  @override
+  String dateFilterSummary(String from, String to, String count) {
+    return '$from to $to · $count entries';
+  }
+
+  @override
+  String get dateFilterClear => 'Clear date filter';
+
+  @override
+  String get reportFilterByStatus => 'Filter by account status';
+
+  @override
+  String get updateAvailableTitle => 'A new update is available';
+
+  @override
+  String updateNewVersion(String version) {
+    return 'New version: $version';
+  }
+
+  @override
+  String get updateRequiredNote => 'This update is required to keep using the app.';
+
+  @override
+  String get updateWhatsNew => 'What\'s new:';
+
+  @override
+  String get updateNow => 'Update now';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateCheckButton => 'Check for updates';
+
+  @override
+  String get updateUpToDate => 'You have the latest version.';
+
+  @override
+  String get updateCheckFailed => 'Couldn\'t check for updates. Check your connection and try again.';
+
+  @override
+  String updateBuildLabel(String build) {
+    return 'Build number: $build';
+  }
+
+  @override
+  String get voiceLogCopied => 'Voice log copied. Paste it in the chat.';
+
+  @override
+  String get attachmentsLabel => 'Attachments';
+
+  @override
+  String get attachmentTypePhoto => 'Photo';
+
+  @override
+  String get attachmentTypeVoice => 'Voice recording';
+
+  @override
+  String get attachmentViewerClose => 'Close';
+
+  @override
+  String get attachmentUnavailable => 'The picture can\'t be shown';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileGuestName => 'Dyooni user';
+
+  @override
+  String get profileEditName => 'Edit name';
+
+  @override
+  String get profileNameLabel => 'Name';
+
+  @override
+  String get profileNameHint => 'Enter your full name';
+
+  @override
+  String get profileNameRequired => 'Name is required';
+
+  @override
+  String get profileNameSaved => 'Name updated';
+
+  @override
+  String get profileSave => 'Save';
+
+  @override
+  String get profileStatsTitle => 'Your activity';
+
+  @override
+  String get profileStatAccounts => 'Accounts';
+
+  @override
+  String get profileStatTransactions => 'Entries';
+
+  @override
+  String get profileStatCurrencies => 'Currencies';
+
+  @override
+  String get profileStatMemberSince => 'Member since';
+
+  @override
+  String get profileSecurityTitle => 'Account & security';
+
+  @override
+  String get profileSignInMethod => 'Sign-in method';
+
+  @override
+  String get profileMethodGoogle => 'Google account';
+
+  @override
+  String get profileMethodFacebook => 'Facebook account';
+
+  @override
+  String get profileMethodPassword => 'Email & password';
+
+  @override
+  String get profileEmailVerified => 'Email verified';
+
+  @override
+  String get profileEmailNotVerified => 'Email not verified';
+
+  @override
+  String get profileSendVerification => 'Send verification link';
+
+  @override
+  String get profileVerificationSent => 'Verification link sent to your email';
+
+  @override
+  String get profileChangePassword => 'Change password';
+
+  @override
+  String get profileChangePasswordSub => 'We email you a link to change it';
+
+  @override
+  String get profilePasswordResetSent => 'We sent a password-reset link to your email';
+
+  @override
+  String get profileLastSignIn => 'Last sign-in';
+
+  @override
+  String get profileShortcutsTitle => 'My data';
+
+  @override
+  String get profilePhoneEmpty => 'No phone number added';
+
+  @override
+  String get profileEmailEmpty => 'No email address';
+
+  @override
+  String get appLockForgot => 'Forgot password?';
+
+  @override
+  String get appLockResetTitle => 'Reset app lock';
+
+  @override
+  String get appLockResetBodyPassword => 'To confirm it\'s you, enter your Dyooni account password. The current lock will be removed and you can set a new one in Settings.';
+
+  @override
+  String get appLockResetBodySocial => 'To confirm it\'s you, we\'ll ask you to sign in again with the account you registered with. The current lock will be removed and you can set a new one in Settings.';
+
+  @override
+  String get appLockResetPasswordHint => 'Your account password';
+
+  @override
+  String get appLockResetConfirm => 'Confirm & remove lock';
+
+  @override
+  String get appLockResetDone => 'Lock removed. Set a new password in Settings.';
+
+  @override
+  String get appLockResetFailed => 'Couldn\'t verify your identity. Check the password and your connection.';
+
+  @override
+  String get appLockTooManyAttempts => 'Too many wrong attempts. Wait about 30 seconds and try again.';
+
+  @override
+  String get socialLoginUnavailable => 'Sign-in with this service is unavailable right now. Try later or use another method';
 }

@@ -30,6 +30,7 @@ import '../../../logic/settings/direction_labels.dart';
 import '../../../logic/settings/general_settings_provider.dart';
 import '../../../logic/transactions/transactions_provider.dart';
 import '../../widgets/shared/amount_in_words.dart';
+import '../../widgets/shared/app_screen_chrome.dart';
 import '../../widgets/shared/app_snackbar.dart';
 import '../../widgets/shared/account_ceiling_exceeded_dialog.dart';
 import '../../widgets/shared/currency_picker_sheet.dart';
@@ -415,7 +416,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
         await _clearDraft();
         if (!mounted) return;
         AppSnackBar.showSuccess(context, l10n.accountUpdatedSuccessMessage);
-        context.pop();
+        if (context.canPop()) context.pop();
       } catch (_) {
         if (!mounted) return;
         AppSnackBar.showError(context, l10n.unexpectedError);
@@ -464,7 +465,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       // Show the currency page the new account was created in, so it is visible on Home.
       ref.read(selectedCurrencyIdProvider.notifier).state = _currencyCode;
       AppSnackBar.showSuccess(context, l10n.accountSavedSuccessMessage);
-      context.pop();
+      // Guarded: with nothing to close, pop() throws and would turn a successful save into an error.
+      if (context.canPop()) context.pop();
     } catch (_) {
       if (!mounted) return;
       AppSnackBar.showError(context, l10n.unexpectedError);
@@ -483,8 +485,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
     final showAmountInWords = settings?.showAmountInWordsWhileTyping ?? true;
     final showCeilingField = (settings?.showAccountCeilingOnAdd ?? false) || widget.isEditing;
 
-    return Scaffold(
-      backgroundColor: shell.background,
+    return AppScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(10),
@@ -493,6 +494,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
             children: [
               ModalHeaderBar(
                 title: widget.isEditing ? l10n.editAccountTitle : l10n.addAccountTitle,
+                icon: Icons.keyboard_hide_rounded,
+                onIconTap: () => FocusScope.of(context).unfocus(),
                 onClose: _close,
               ),
               const SizedBox(height: 8),

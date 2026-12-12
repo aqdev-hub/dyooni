@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -9,6 +11,8 @@ import '../../core/utils/arabic_pdf_text.dart';
 import '../../data/models/account.dart';
 import '../../data/models/personal_data.dart';
 import '../../data/models/transaction.dart';
+import 'report_palette.dart';
+import 'tabular_report.dart';
 
 /// One row of the "إجمالي المبالغ" (summary totals) report — one line per account.
 class ReportRow {
@@ -99,7 +103,10 @@ class PdfReportService {
       if (path == null) continue;
       try {
         final bytes = await File(path).readAsBytes();
-        images[row.transaction.id] = pw.MemoryImage(bytes);
+        // Large enough to READ in the report, small enough that ten photos don't make a 60 MB PDF:
+        // longest side capped at 1400 px, re-encoded as JPEG, on a background isolate.
+        final prepared = await compute(_prepareAttachmentBytes, bytes);
+        images[row.transaction.id] = pw.MemoryImage(prepared);
       } catch (_) {
         // Attachment file missing/unreadable — the row still renders, just without the thumbnail.
       }
@@ -173,7 +180,7 @@ class PdfReportService {
         pw.SizedBox(height: 10),
         pw.Text(
           shapeArabicForPdf(reportTitle),
-          style: pw.TextStyle(font: boldFont, fontSize: 13, color: PdfColors.blueGrey800, decoration: pw.TextDecoration.underline),
+          style: pw.TextStyle(font: boldFont, fontSize: 13, color: ReportPalette.navy, decoration: pw.TextDecoration.underline),
         ),
         pw.SizedBox(height: 8),
         pw.Divider(color: PdfColors.grey400),
@@ -199,7 +206,7 @@ class PdfReportService {
         mainAxisSize: pw.MainAxisSize.min,
         crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
-          pw.Text(shapeArabicForPdf(label), style: pw.TextStyle(font: boldFont, fontSize: 11, color: PdfColors.blueGrey800)),
+          pw.Text(shapeArabicForPdf(label), style: pw.TextStyle(font: boldFont, fontSize: 11, color: ReportPalette.navy)),
           pw.SizedBox(height: 8),
             pw.SizedBox(
               width: width,
@@ -305,7 +312,7 @@ class PdfReportService {
         footer: (context) => _footer(context, appName, regularFont),
         build: (context) => [
           pw.Table(
-            border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+            border: pw.TableBorder.all(color: ReportPalette.border, width: 0.5),
             columnWidths: const {
               0: pw.FlexColumnWidth(3),
               1: pw.FlexColumnWidth(2),
@@ -314,7 +321,7 @@ class PdfReportService {
             },
             children: [
               pw.TableRow(
-                decoration: const pw.BoxDecoration(color: PdfColors.blueGrey800),
+                decoration: const pw.BoxDecoration(color: ReportPalette.navy),
                 children: [
                   _headerCell(shapeArabicForPdf(accountNameHeader), boldFont),
                   _headerCell(shapeArabicForPdf(balanceHeader), boldFont),
@@ -332,7 +339,7 @@ class PdfReportService {
                   ],
                 ),
               pw.TableRow(
-                decoration: const pw.BoxDecoration(color: PdfColors.green100),
+                decoration: const pw.BoxDecoration(color: ReportPalette.totalFill),
                 children: [
                   _headerCellPlain(shapeArabicForPdf(totalRowLabel), boldFont, PdfColors.black),
                   _bodyCellBold(net.abs().toStringAsFixed(0), boldFont),
@@ -368,9 +375,13 @@ class PdfReportService {
     required String signatureLabel,
     required String stampLabel,
     required List<StatementRow> rows,
+    String attachmentsHeader = 'المرفقات',
+    String voiceLabel = 'تسجيل صوتي',
   }) async {
     final (regularFont, boldFont) = await _loadFonts();
     final logo = await _loadLogo(personalData);
+    // The attachments column exists only when some row has a photo or a voice recording.
+    final withAttachments = rows.any((r) => r.transaction.attachmentPath != null || r.transaction.voiceRecording != null);
     final attachmentImages = await _loadAttachments(rows);
     final signatureImage = personalData.signatureEnabled
         ? await _loadCustomOrDefaultImage(personalData.signaturePath, 'assets/icons/default_signature.png')
@@ -412,21 +423,24 @@ class PdfReportService {
         footer: (context) => _footer(context, appName, regularFont),
         build: (context) => [
           pw.Table(
-            border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
-            columnWidths: const {
-              0: pw.FlexColumnWidth(2),
-              1: pw.FlexColumnWidth(2),
-              2: pw.FlexColumnWidth(2),
-              3: pw.FlexColumnWidth(3),
-              4: pw.FlexColumnWidth(2),
+            border: pw.TableBorder.all(color: ReportPalette.border, width: 0.5),
+            columnWidths: {
+              0: const pw.FlexColumnWidth(2),
+              1: const pw.FlexColumnWidth(2),
+              2: const pw.FlexColumnWidth(2),
+              // Attachments sit left of details (visually), wide enough for a readable photo.
+              if (withAttachments) 3: const pw.FlexColumnWidth(5),
+              (withAttachments ? 4 : 3): const pw.FlexColumnWidth(3),
+              (withAttachments ? 5 : 4): const pw.FlexColumnWidth(2),
             },
             children: [
               pw.TableRow(
-                decoration: const pw.BoxDecoration(color: PdfColors.blueGrey800),
+                decoration: const pw.BoxDecoration(color: ReportPalette.navy),
                 children: [
                   _headerCell(shapeArabicForPdf(balanceHeader), boldFont),
                   _headerCell(shapeArabicForPdf(creditHeader), boldFont),
                   _headerCell(shapeArabicForPdf(debitHeader), boldFont),
+                  if (withAttachments) _headerCell(shapeArabicForPdf(attachmentsHeader), boldFont),
                   _headerCell(shapeArabicForPdf(detailsHeader), boldFont),
                   _headerCell(shapeArabicForPdf(dateHeader), boldFont),
                 ],
@@ -443,11 +457,13 @@ class PdfReportService {
                       row.transaction.direction == AccountDirection.debit ? row.transaction.amount.toStringAsFixed(0) : '0',
                       regularFont,
                     ),
-                    _detailsCellWithAttachment(
-                      shapeArabicForPdf(row.transaction.details ?? '—'),
-                      regularFont,
-                      attachmentImages[row.transaction.id],
-                    ),
+                    if (withAttachments)
+                      _attachmentsCell(
+                        image: attachmentImages[row.transaction.id],
+                        voiceText: row.transaction.voiceRecording != null ? shapeArabicForPdf(voiceLabel) : null,
+                        font: regularFont,
+                      ),
+                    _bodyCell(shapeArabicForPdf(row.transaction.details ?? '—'), regularFont),
                     _bodyCell(_formatDate(row.transaction.date), regularFont),
                   ],
                 ),
@@ -456,16 +472,18 @@ class PdfReportService {
                   pw.SizedBox(),
                   _bodyCellBold(totalCredit.toStringAsFixed(0), boldFont),
                   _bodyCellBold(totalDebit.toStringAsFixed(0), boldFont),
+                  if (withAttachments) pw.SizedBox(),
                   pw.SizedBox(),
                   pw.SizedBox(),
                 ],
               ),
               pw.TableRow(
-                decoration: const pw.BoxDecoration(color: PdfColors.green100),
+                decoration: const pw.BoxDecoration(color: ReportPalette.totalFill),
                 children: [
                   _bodyCellBold(finalBalance.abs().toStringAsFixed(0), boldFont),
                   pw.SizedBox(),
                   pw.SizedBox(),
+                  if (withAttachments) pw.SizedBox(),
                   _headerCellPlain(shapeArabicForPdf(totalRowLabel), boldFont, PdfColors.black),
                   pw.SizedBox(),
                 ],
@@ -477,6 +495,103 @@ class PdfReportService {
       ),
     );
 
+    return doc.save();
+  }
+
+  /// Any [TabularReport] (the five newer reports and the data export): the same letterhead,
+  /// one bordered table per section with its heading, and the stamp/signature block at the end.
+  /// Column widths follow the longest text of each column so details columns get the room.
+  Future<Uint8List> buildTabular({
+    required PersonalData personalData,
+    required String appName,
+    required TabularReport report,
+    required String signatureLabel,
+    required String stampLabel,
+  }) async {
+    final (regularFont, boldFont) = await _loadFonts();
+    final logo = await _loadLogo(personalData);
+    final signatureImage = personalData.signatureEnabled
+        ? await _loadCustomOrDefaultImage(personalData.signaturePath, 'assets/icons/default_signature.png')
+        : null;
+    final stampImage = personalData.stampEnabled
+        ? await _loadCustomOrDefaultImage(personalData.stampPath, 'assets/icons/default_stamp.png')
+        : null;
+    final signatureStampSection = _buildSignatureStampSection(
+      signatureImage: signatureImage,
+      stampImage: stampImage,
+      signatureLabel: signatureLabel,
+      stampLabel: stampLabel,
+      boldFont: boldFont,
+    );
+    final doc = pw.Document();
+
+    pw.Widget tableWidget(ReportTable table) {
+      final columns = table.headers.length;
+      final weights = List<double>.filled(columns, 1);
+      for (var c = 0; c < columns; c++) {
+        var longest = table.headers[c].length;
+        for (final line in table.lines) {
+          if (c < line.cells.length && line.cells[c].length > longest) longest = line.cells[c].length;
+        }
+        weights[c] = longest.clamp(6, 28).toDouble();
+      }
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          if (table.heading != null)
+            pw.Container(
+              width: double.infinity,
+              margin: const pw.EdgeInsets.only(top: 12, bottom: 4),
+              padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: const pw.BoxDecoration(color: ReportPalette.headingFill),
+              child: pw.Text(shapeArabicForPdf(table.heading!), style: pw.TextStyle(font: boldFont, fontSize: 12, color: ReportPalette.navy)),
+            ),
+          pw.Table(
+            border: pw.TableBorder.all(color: ReportPalette.border, width: 0.5),
+            columnWidths: {for (var c = 0; c < columns; c++) c: pw.FlexColumnWidth(weights[c])},
+            children: [
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: ReportPalette.navy),
+                children: [for (final h in table.headers) _headerCell(shapeArabicForPdf(h), boldFont)],
+              ),
+              for (var i = 0; i < table.lines.length; i++)
+                pw.TableRow(
+                  decoration: switch (table.lines[i].style) {
+                    ReportLineStyle.total => const pw.BoxDecoration(color: ReportPalette.totalFill),
+                    ReportLineStyle.subtle => const pw.BoxDecoration(color: ReportPalette.subtleFill),
+                    ReportLineStyle.normal => i.isOdd ? const pw.BoxDecoration(color: ReportPalette.zebraFill) : null,
+                  },
+                  children: [
+                    for (var c = 0; c < columns; c++)
+                      table.lines[i].style == ReportLineStyle.total
+                          ? _bodyCellBold(shapeArabicForPdf(c < table.lines[i].cells.length ? table.lines[i].cells[c] : ''), boldFont)
+                          : _bodyCell(shapeArabicForPdf(c < table.lines[i].cells.length ? table.lines[i].cells[c] : ''), regularFont),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    doc.addPage(
+      pw.MultiPage(
+        theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
+        textDirection: pw.TextDirection.rtl,
+        header: (context) => _buildHeader(
+          personalData: personalData,
+          logo: logo,
+          reportTitle: report.title,
+          regularFont: regularFont,
+          boldFont: boldFont,
+        ),
+        footer: (context) => _footer(context, appName, regularFont),
+        build: (context) => [
+          for (final table in report.tables) tableWidget(table),
+          if (signatureStampSection != null) signatureStampSection,
+        ],
+      ),
+    );
     return doc.save();
   }
 
@@ -500,29 +615,48 @@ class PdfReportService {
         child: pw.Text(text, style: pw.TextStyle(font: font, fontSize: 9)),
       );
 
-  /// Same as [_bodyCell] but also places a small thumbnail next to the text when [image] is
-  /// non-null — this is the only cell that ever carries an attachment thumbnail.
-  pw.Widget _detailsCellWithAttachment(String text, pw.Font font, pw.MemoryImage? image) => pw.Padding(
-        padding: const pw.EdgeInsets.all(6),
-        child: pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.center,
-          children: [
-            pw.Flexible(child: pw.Text(text, style: pw.TextStyle(font: font, fontSize: 9), textAlign: pw.TextAlign.center)),
-            if (image != null) ...[
-              pw.SizedBox(width: 4),
-              pw.Container(
-                width: 22,
-                height: 22,
-                decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400, width: 0.5)),
-                child: pw.Image(image, fit: pw.BoxFit.cover),
-              ),
-            ],
-          ],
-        ),
-      );
+  /// The "المرفقات" cell: the photo at a size where its text can be read (the whole picture,
+  /// never cropped), and a "voice recording" note when the entry has one (audio itself can't live
+  /// in a PDF). Empty entries show a dash.
+  pw.Widget _attachmentsCell({required pw.MemoryImage? image, required String? voiceText, required pw.Font font}) {
+    if (image == null && voiceText == null) return _bodyCell('—', font);
+    return pw.Padding(
+      padding: const pw.EdgeInsets.all(6),
+      child: pw.Column(
+        mainAxisSize: pw.MainAxisSize.min,
+        children: [
+          if (image != null)
+            pw.Container(
+              constraints: const pw.BoxConstraints(maxHeight: 170),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400, width: 0.5)),
+              child: pw.Image(image, fit: pw.BoxFit.contain),
+            ),
+          if (image != null && voiceText != null) pw.SizedBox(height: 4),
+          if (voiceText != null) pw.Text(voiceText, style: pw.TextStyle(font: font, fontSize: 9), textAlign: pw.TextAlign.center),
+        ],
+      ),
+    );
+  }
 
   pw.Widget _bodyCellBold(String text, pw.Font font) => pw.Padding(
         padding: const pw.EdgeInsets.all(6),
         child: pw.Text(text, style: pw.TextStyle(font: font, fontSize: 10, fontWeight: pw.FontWeight.bold)),
       );
+}
+
+/// Runs on a background isolate (via `compute`): shrinks a photo to at most 1400 px on its longest
+/// side and re-encodes it as JPEG. Anything that can't be decoded is embedded as it is.
+Uint8List _prepareAttachmentBytes(Uint8List bytes) {
+  try {
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return bytes;
+    final longest = decoded.width > decoded.height ? decoded.width : decoded.height;
+    final resized = longest > 1400
+        ? img.copyResize(decoded, width: decoded.width >= decoded.height ? 1400 : null, height: decoded.height > decoded.width ? 1400 : null)
+        : decoded;
+    // A picture with transparency stays PNG (JPEG would turn the transparent parts black).
+    return Uint8List.fromList(resized.hasAlpha ? img.encodePng(resized) : img.encodeJpg(resized, quality: 85));
+  } catch (_) {
+    return bytes;
+  }
 }

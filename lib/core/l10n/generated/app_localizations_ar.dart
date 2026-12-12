@@ -318,7 +318,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get drawerGoogleDriveSync => 'مزامنة البيانات على جوجل درايف';
 
   @override
-  String get drawerSendDatabase => 'إرسال قاعدة البيانات';
+  String get drawerSendDatabase => 'تصدير جميع البيانات';
 
   @override
   String get drawerShareApp => 'مشاركة التطبيق';
@@ -587,6 +587,75 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voiceBluetoothDisconnected => 'انقطع اتصال البلوتوث';
+
+  @override
+  String get voiceBtActivatingTitle => 'جاري تفعيل وضع البلوتوث…';
+
+  @override
+  String get voiceBtSearchingSubtitle => 'جاري البحث عن سماعة بلوتوث متاحة والاتصال بها';
+
+  @override
+  String get voiceBtPairingHint => 'تأكد من أن السماعة قريبة من الهاتف وفي وضع الاقتران إذا لم تكن متصلة مسبقًا.';
+
+  @override
+  String get voiceBtStepInit => 'التهيئة';
+
+  @override
+  String get voiceBtStepConnect => 'الاتصال';
+
+  @override
+  String get voiceBtStepSearching => 'جاري البحث';
+
+  @override
+  String get voiceBtConnectedTitle => 'تم الاتصال بالسماعة';
+
+  @override
+  String get voiceBtConnectedSubtitle => 'تم الاتصال بنجاح، والآن في وضع الاستماع المستمر';
+
+  @override
+  String get voiceBtConnectedBadge => 'متصل';
+
+  @override
+  String get voiceBtWakeWaiting => 'في انتظار كلمة التنبيه';
+
+  @override
+  String get voiceBtWakeHeard => 'تم سماع كلمة التنبيه';
+
+  @override
+  String get voiceBtWakeWaitingHint => 'سيتم الاستماع إلى كلمة التنبيه عبر السماعة وفي الخلفية حتى تنطق بها.';
+
+  @override
+  String get voiceBtReadyNow => 'تفضل، أنا مستعد، تحدث الآن';
+
+  @override
+  String get voiceBtStop => 'إيقاف وضع البلوتوث';
+
+  @override
+  String get voiceBtStopTip => 'يمكنك إيقاف وضع البلوتوث في أي وقت من خلال الزر أعلاه.';
+
+  @override
+  String get voiceBtDeviceUnknown => 'سماعة بلوتوث';
+
+  @override
+  String get voiceBtOffTitle => 'البلوتوث مغلق';
+
+  @override
+  String get voiceBtOffBody => 'فعّل البلوتوث من إعدادات الهاتف ثم عد إلى هنا وأعد المحاولة.';
+
+  @override
+  String get voiceBtNotFoundTitle => 'لم يتم العثور على سماعة';
+
+  @override
+  String get voiceBtNotFoundBody => 'تأكد من تشغيل السماعة وقربها من الهاتف وأنها مقترنة به، ثم أعد المحاولة.';
+
+  @override
+  String get voiceBtDroppedTitle => 'انقطع الاتصال بالسماعة';
+
+  @override
+  String get voiceBtDroppedBody => 'ربما ابتعدت السماعة أو انطفأت. سيعود الاتصال تلقائيًا فور رجوعها، أو يمكنك إعادة المحاولة الآن.';
+
+  @override
+  String get voiceBtOpenSettings => 'فتح إعدادات البلوتوث';
 
   @override
   String get voiceBluetoothRetry => 'إعادة المحاولة';
@@ -1025,6 +1094,21 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get whisperOptionAccurateTitle =>
       'دقيق';
+
+  @override
+  String get whisperOptionFastTitle => 'سريع';
+
+  @override
+  String get whisperOptionFastSubtitle =>
+      'حجمه نحو 60 ميجابايت — الأسرع بفارق كبير لكنه أقل دقة في العربية';
+
+  @override
+  String get whisperOptionArabicFastTitle =>
+      'عربي سريع (تجريبي)';
+
+  @override
+  String get whisperOptionArabicFastSubtitle =>
+      'حجمه نحو 166 ميجابايت — نموذج NVIDIA FastConformer المصمّم للعربية (CC-BY-4.0). جرّبه وقارنه بغيره';
 
   @override
   String get whisperOptionAccurateSubtitle =>
@@ -1507,4 +1591,759 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voiceYouCanSayExamples => '"نعم" أو "احفظ" أو "عدل المبلغ إلى 3500"';
+
+  @override
+  String get reportMonthHeader => 'الشهر';
+
+  @override
+  String get reportNetHeader => 'الصافي';
+
+  @override
+  String get reportAccountsCountHeader => 'عدد الحسابات';
+
+  @override
+  String get reportOpeningBalance => 'رصيد سابق';
+
+  @override
+  String get reportClosingBalance => 'الرصيد في نهاية الشهر';
+
+  @override
+  String get reportMonthTotal => 'إجمالي الشهر';
+
+  @override
+  String get reportGrandTotal => 'الإجمالي';
+
+  @override
+  String get reportNoDataMessage => 'لا توجد عمليات ضمن الفترة أو التصنيف المحدد';
+
+  @override
+  String get shareAppSubject => 'تطبيق ديوني';
+
+  @override
+  String shareAppMessage(String url) {
+    return 'تطبيق ديوني لتسجيل الديون وإدارة الحسابات بين العملاء والموردين، ويدعم الإدخال الصوتي بالعربية.\nحمّله من هنا:\n$url';
+  }
+
+  @override
+  String get rateSheetTitle => 'ما رأيك في ديوني؟';
+
+  @override
+  String get rateSheetSubtitle => 'اضغط على عدد النجوم الذي يناسبك';
+
+  @override
+  String get rateHighBody => 'يسعدنا أن التطبيق أعجبك! شاركه مع من قد يستفيد منه.';
+
+  @override
+  String get rateStoreButton => 'قيّم على المتجر';
+
+  @override
+  String get rateLowBody => 'نأسف لأن التجربة لم تكن كما تتوقع. ما الذي يمكننا تحسينه؟';
+
+  @override
+  String get rateFeedbackHint => 'اكتب ملاحظتك هنا (اختياري)';
+
+  @override
+  String get rateSendWhatsapp => 'إرسال عبر واتساب';
+
+  @override
+  String get rateSendEmail => 'إرسال بالبريد الإلكتروني';
+
+  @override
+  String get rateEmailSubject => 'تقييم تطبيق ديوني';
+
+  @override
+  String rateFeedbackMessage(String stars, String note) {
+    return 'تقييمي لتطبيق ديوني: $stars من 5\n$note';
+  }
+
+  @override
+  String get exportAllDataTitle => 'تصدير جميع البيانات';
+
+  @override
+  String get exportAllDataBody => 'سيُنشأ ملف Excel يضم كل الحسابات والعمليات، وهو غير مشفّر. اختر بعد ذلك التطبيق الذي سترسله عبره وشاركه مع من تثق به فقط.\nلنسخة احتياطية قابلة للاستعادة استخدم «حفظ واسترجاع البيانات من الجهاز».';
+
+  @override
+  String get exportAllDataConfirm => 'تصدير';
+
+  @override
+  String get exportAllDataEmpty => 'لا توجد بيانات لتصديرها بعد';
+
+  @override
+  String get exportAccountsHeading => 'الحسابات';
+
+  @override
+  String get exportEntriesHeading => 'العمليات';
+
+  @override
+  String get exportAllDataFileTitle => 'جميع بيانات ديوني';
+
+  @override
+  String get createdDateLabel => 'تاريخ الإنشاء';
+
+  @override
+  String get transferTitle => 'تحويل';
+
+  @override
+  String get transferThisAccount => 'هذا الحساب';
+
+  @override
+  String get transferFromHere => 'من هذا الحساب';
+
+  @override
+  String get transferToHere => 'إلى هذا الحساب';
+
+  @override
+  String get transferOtherAccount => 'الحساب الآخر';
+
+  @override
+  String get transferChooseAccount => 'اختر الحساب الآخر';
+
+  @override
+  String get transferSearchHint => 'ابحث عن حساب';
+
+  @override
+  String get transferNoOtherAccounts => 'لا توجد حسابات أخرى للتحويل منها أو إليها. أضف حساباً آخر أولاً.';
+
+  @override
+  String get transferNoteHint => 'ملاحظة (اختياري)';
+
+  @override
+  String get transferSave => 'تنفيذ التحويل';
+
+  @override
+  String get transferPreviewTitle => 'ملخص التحويل';
+
+  @override
+  String transferPreviewDebit(String name, String amount, String balance) {
+    return '$name: يُخصم $amount ← الرصيد بعد التحويل $balance';
+  }
+
+  @override
+  String transferPreviewCredit(String name, String amount, String balance) {
+    return '$name: يُضاف $amount ← الرصيد بعد التحويل $balance';
+  }
+
+  @override
+  String get transferSameAccount => 'لا يمكن التحويل إلى نفس الحساب';
+
+  @override
+  String transferDetailsTo(String name) {
+    return 'تحويل إلى $name';
+  }
+
+  @override
+  String transferDetailsFrom(String name) {
+    return 'تحويل من $name';
+  }
+
+  @override
+  String get transferSuccess => 'تم التحويل بنجاح';
+
+  @override
+  String get transferEntryTitle => 'هذا القيد جزء من تحويل';
+
+  @override
+  String get transferEntryBody => 'يمكنك حذف التحويل كاملاً (من الحسابين معاً) أو تعديل هذا القيد وحده. تعديل أحد الطرفين وحده لا يغيّر الطرف الآخر.';
+
+  @override
+  String get transferDeleteBoth => 'حذف التحويل كاملاً';
+
+  @override
+  String get transferEditOne => 'تعديل هذا القيد فقط';
+
+  @override
+  String get transferDeleted => 'تم حذف التحويل من الحسابين';
+
+  @override
+  String messageSheetTitle(String name) {
+    return 'رسالة إلى $name';
+  }
+
+  @override
+  String get messageNoPhoneTitle => 'لا يوجد رقم هاتف لهذا الحساب';
+
+  @override
+  String get messageNoPhoneBody => 'أضف رقم الهاتف من «تعديل الحساب» لتتمكن من إرسال الرسائل مباشرة.';
+
+  @override
+  String get messageChooseTemplate => 'اختر نوع الرسالة';
+
+  @override
+  String get messageTemplateFriendly => 'تذكير ودّي';
+
+  @override
+  String get messageTemplateDemand => 'مطالبة بالسداد';
+
+  @override
+  String get messageTemplateThanks => 'شكر بعد السداد';
+
+  @override
+  String get messageTemplateStatement => 'كشف الحساب';
+
+  @override
+  String get messageTemplateConfirm => 'تأكيد الرصيد';
+
+  @override
+  String messageBodyFriendly(String name, String balance) {
+    return 'السلام عليكم $name،\nتذكير ودّي بأن رصيدكم المستحق لدينا $balance.\nنرجو التكرم بالسداد في أقرب وقت ممكن، وشكراً لتعاونكم.';
+  }
+
+  @override
+  String messageBodyDemand(String name, String balance) {
+    return 'السلام عليكم $name،\nنفيدكم بأن المبلغ المستحق عليكم هو $balance.\nنرجو سداده في أقرب وقت، أو إبلاغنا بموعد السداد المناسب.';
+  }
+
+  @override
+  String messageBodyThanks(String name, String balance) {
+    return 'السلام عليكم $name،\nشكراً لكم على السداد، جزاكم الله خيراً.\nرصيد حسابكم الآن: $balance.';
+  }
+
+  @override
+  String messageBodyConfirm(String name, String balance) {
+    return 'السلام عليكم $name،\nللتأكيد: رصيد حسابكم لدينا $balance.\nإن كان لديكم أي ملاحظة فنرجو إبلاغنا.';
+  }
+
+  @override
+  String messageBodyStatement(String name, String lines, String balance) {
+    return 'السلام عليكم $name،\nكشف حسابكم (آخر العمليات):\n$lines\nالرصيد: $balance';
+  }
+
+  @override
+  String messageStatementLine(String date, String amount, String direction, String details) {
+    return '$date  $amount  $direction  $details';
+  }
+
+  @override
+  String get messageEditHint => 'يمكنك تعديل نص الرسالة قبل الإرسال';
+
+  @override
+  String get messageSendWhatsapp => 'واتساب';
+
+  @override
+  String get messageSendSms => 'رسالة نصية';
+
+  @override
+  String get messageCopy => 'نسخ';
+
+  @override
+  String get messageCopied => 'تم نسخ الرسالة';
+
+  @override
+  String get messageSendFailed => 'تعذر فتح تطبيق الإرسال';
+
+  @override
+  String messageLastSent(String date) {
+    return 'آخر إرسال: $date';
+  }
+
+  @override
+  String get messageBalanceNone => 'لا يوجد رصيد';
+
+  @override
+  String get reminderSheetTitle => 'تنبيهات السداد';
+
+  @override
+  String get reminderAdd => 'إضافة تنبيه';
+
+  @override
+  String get reminderEmpty => 'لا توجد تنبيهات لهذا الحساب بعد';
+
+  @override
+  String get reminderDateLabel => 'التاريخ';
+
+  @override
+  String get reminderTimeLabel => 'الوقت';
+
+  @override
+  String get reminderRepeatLabel => 'التكرار';
+
+  @override
+  String get reminderRepeatNone => 'مرة واحدة';
+
+  @override
+  String get reminderRepeatWeekly => 'أسبوعياً';
+
+  @override
+  String get reminderRepeatMonthly => 'شهرياً';
+
+  @override
+  String get reminderNoteHint => 'ملاحظة (اختياري)';
+
+  @override
+  String get reminderSave => 'حفظ التنبيه';
+
+  @override
+  String get reminderPastTime => 'اختر وقتاً في المستقبل';
+
+  @override
+  String reminderNext(String when) {
+    return 'التنبيه القادم: $when';
+  }
+
+  @override
+  String get reminderFinished => 'انتهى هذا التنبيه';
+
+  @override
+  String get reminderDeleted => 'تم حذف التنبيه';
+
+  @override
+  String get reminderSaved => 'تم حفظ التنبيه';
+
+  @override
+  String get reminderPermissionDenied => 'الإشعارات غير مفعّلة لتطبيق ديوني. فعّلها من إعدادات الهاتف ليصلك التنبيه في موعده.';
+
+  @override
+  String reminderNotifTitle(String name) {
+    return 'تذكير: $name';
+  }
+
+  @override
+  String get reminderNotifBody => 'حان موعد متابعة هذا الحساب';
+
+  @override
+  String get reminderChannelName => 'تنبيهات السداد';
+
+  @override
+  String get reminderChannelDescription => 'تذكيرات بمواعيد متابعة وسداد الحسابات';
+
+  @override
+  String get reminderDeleteConfirm => 'حذف هذا التنبيه؟';
+
+  @override
+  String get rateOnPageButton => 'قيّم من صفحة التطبيق';
+
+  @override
+  String get menuSendMessage => 'إرسال رسالة';
+
+  @override
+  String get menuAddReminder => 'إضافة تذكير';
+
+  @override
+  String get menuQuickCurrency => 'الانتقال السريع للعملات';
+
+  @override
+  String get menuIssueReport => 'إصدار تقرير';
+
+  @override
+  String get menuTransferAmount => 'تحويل مبلغ';
+
+  @override
+  String get menuRateApp => 'امنحنا خمس نجوم';
+
+  @override
+  String get autoSettingsTitle => 'إعدادات الرسائل التلقائية';
+
+  @override
+  String get autoIntroCard => 'بعد حفظ أي عملية تظهر رسالة جاهزة تحمل المبلغ والرصيد لتُرسلها لصاحب الحساب بضغطة واحدة. لا يستطيع أي تطبيق إرسال رسالة بالنيابة عنك دون موافقتك، لذلك تفتح الرسالة جاهزة في واتساب أو الرسائل وتضغط أنت «إرسال».';
+
+  @override
+  String get autoSectionBehavior => 'السلوك';
+
+  @override
+  String get autoEnableTitle => 'إرسال رسالة الرصيد بعد حفظ العملية';
+
+  @override
+  String get autoChannelTitle => 'التطبيق المفضل للإرسال';
+
+  @override
+  String get autoChannelSms => 'رسالة نصية (SMS)';
+
+  @override
+  String get autoChannelWhatsapp => 'واتساب';
+
+  @override
+  String get autoChannelAsk => 'التحديد عند كل إرسال';
+
+  @override
+  String get autoContentTitle => 'محتوى الرسالة';
+
+  @override
+  String get autoContentBalanceOnly => 'الرصيد فقط';
+
+  @override
+  String get autoContentDetailed => 'مع التفاصيل (بيان العملية وآخر العمليات)';
+
+  @override
+  String get autoSkipPreviewTitle => 'فتح التطبيق مباشرة دون معاينة';
+
+  @override
+  String get autoSkipPreviewSubtitle => 'تُكتب الرسالة وتُفتح في التطبيق المختار فورًا بعد الحفظ.';
+
+  @override
+  String get autoShowDate => 'إظهار تاريخ العملية';
+
+  @override
+  String get autoShowAllCurrencies => 'إظهار أرصدة العملات الأخرى للحساب';
+
+  @override
+  String get autoMinAmountTitle => 'الحد الأدنى للمبلغ';
+
+  @override
+  String get autoMinAmountHint => 'العمليات الأقل من هذا المبلغ لا تُظهر رسالة. اتركه 0 لتشمل كل العمليات.';
+
+  @override
+  String get autoSectionTexts => 'تغيير نصوص الرسالة';
+
+  @override
+  String get autoTextsHint => 'اترك أي حقل فارغًا ليُستخدم النص الافتراضي.';
+
+  @override
+  String get autoFieldIntro => 'المقدمة';
+
+  @override
+  String get autoFieldBusiness => 'الاسم التجاري';
+
+  @override
+  String get autoFieldHolderOwes => 'عبارة: المبلغ على صاحب الحساب';
+
+  @override
+  String get autoFieldOwedToHolder => 'عبارة: المبلغ لصاحب الحساب';
+
+  @override
+  String get autoFieldTotalHolderOwes => 'عبارة الإجمالي: عليه';
+
+  @override
+  String get autoFieldTotalOwedToHolder => 'عبارة الإجمالي: له';
+
+  @override
+  String get autoFieldHolderOwesNote => 'ملاحظة السداد (تُضاف إذا كان عليه مبلغ)';
+
+  @override
+  String get autoFieldSettledNote => 'ملاحظة التصفية';
+
+  @override
+  String get autoFieldDetailsPrefix => 'إضافة للتفاصيل';
+
+  @override
+  String get autoFieldFooter => 'ختام الرسالة';
+
+  @override
+  String get autoResetTexts => 'استعادة النصوص الافتراضية';
+
+  @override
+  String get autoPreviewTitle => 'معاينة الرسالة';
+
+  @override
+  String get autoDefaultIntro => 'إشعار من';
+
+  @override
+  String get autoDefaultHolderOwes => 'عليك مبلغ وقدره';
+
+  @override
+  String get autoDefaultOwedToHolder => 'لك مبلغ وقدره';
+
+  @override
+  String get autoDefaultTotalHolderOwes => 'متبقي عليك';
+
+  @override
+  String get autoDefaultTotalOwedToHolder => 'متبقي لك';
+
+  @override
+  String get autoDefaultSettled => 'الرصيد مسدّد بالكامل';
+
+  @override
+  String get autoDefaultDetailsPrefix => 'مقابل';
+
+  @override
+  String get autoDateLabel => 'التاريخ';
+
+  @override
+  String get autoRecentHeader => 'آخر العمليات';
+
+  @override
+  String get autoShortHolderOwes => 'عليك';
+
+  @override
+  String get autoShortOwedToHolder => 'لك';
+
+  @override
+  String get autoSampleName => 'اسم الحساب';
+
+  @override
+  String get autoSampleDetails => 'بيان العملية';
+
+  @override
+  String autoAccountTitle(String name) {
+    return 'الرسائل التلقائية لحساب $name';
+  }
+
+  @override
+  String get autoAccountTypeTitle => 'نوع الرسائل التلقائية على مستوى الحساب';
+
+  @override
+  String get autoAccountBalanceOnly => 'الرصيد فقط';
+
+  @override
+  String get autoAccountDetailed => 'تفصيلي';
+
+  @override
+  String get autoAccountDefault => 'الافتراضي في الإعدادات';
+
+  @override
+  String get autoAccountOff => 'إيقاف الرسائل التلقائية';
+
+  @override
+  String get autoAccountChannelTitle => 'التطبيق المفضل للإرسال';
+
+  @override
+  String get autoAccountNoPhone => 'لا يوجد رقم هاتف لهذا الحساب. أضِف الرقم ليتمكن التطبيق من تجهيز الرسالة له.';
+
+  @override
+  String get autoAccountOpenGlobal => 'فتح الإعدادات العامة';
+
+  @override
+  String autoPromptTitle(String name) {
+    return 'إرسال إشعار الرصيد إلى $name؟';
+  }
+
+  @override
+  String get autoPromptSendWhatsapp => 'إرسال واتساب';
+
+  @override
+  String get autoPromptSendSms => 'إرسال SMS';
+
+  @override
+  String get autoPromptSend => 'إرسال';
+
+  @override
+  String get autoPromptSkip => 'تخطي';
+
+  @override
+  String get autoPromptNoPhone => 'لا يوجد رقم هاتف لهذا الحساب، لذلك لم تُجهَّز رسالة.';
+
+  @override
+  String get autoSendFailed => 'تعذّر فتح التطبيق لإرسال الرسالة';
+
+  @override
+  String get menuAutoMessages => 'إعدادات الرسائل التلقائية';
+
+  @override
+  String get homeSortNameNewest => 'الأحدث أولًا';
+
+  @override
+  String get homeSortNameOldest => 'الأقدم أولًا';
+
+  @override
+  String get homeSortNameNameAsc => 'الاسم (أ ← ي)';
+
+  @override
+  String get homeSortNameNameDesc => 'الاسم (ي ← أ)';
+
+  @override
+  String get homeSortNameBalanceDesc => 'الأكبر رصيدًا';
+
+  @override
+  String get homeSortNameBalanceAsc => 'الأصغر رصيدًا';
+
+  @override
+  String get homeSortNameRecentActivity => 'آخر نشاط';
+
+  @override
+  String homeSortPrefix(String sort) {
+    return 'ترتيب: $sort';
+  }
+
+  @override
+  String get homeArrangeTitle => 'ترتيب وتصفية الحسابات';
+
+  @override
+  String get homeSortSectionTitle => 'الترتيب';
+
+  @override
+  String get homeFilterSectionTitle => 'تصفية حسب الحالة';
+
+  @override
+  String get homeFilterAll => 'الكل';
+
+  @override
+  String get homeFilterSettled => 'مسدّد';
+
+  @override
+  String get homeArrangeReset => 'إعادة الضبط';
+
+  @override
+  String get homeArrangeDone => 'تم';
+
+  @override
+  String get menuDateSearch => 'البحث بالتاريخ';
+
+  @override
+  String dateFilterSummary(String from, String to, String count) {
+    return 'من $from إلى $to · $count عملية';
+  }
+
+  @override
+  String get dateFilterClear => 'إلغاء تصفية التاريخ';
+
+  @override
+  String get reportFilterByStatus => 'تصفية حسب حالة الحساب';
+
+  @override
+  String get updateAvailableTitle => 'يتوفر تحديث جديد';
+
+  @override
+  String updateNewVersion(String version) {
+    return 'الإصدار الجديد: $version';
+  }
+
+  @override
+  String get updateRequiredNote => 'هذا التحديث إلزامي لمتابعة استخدام التطبيق.';
+
+  @override
+  String get updateWhatsNew => 'ما الجديد:';
+
+  @override
+  String get updateNow => 'تحديث الآن';
+
+  @override
+  String get updateLater => 'لاحقًا';
+
+  @override
+  String get updateCheckButton => 'البحث عن تحديث';
+
+  @override
+  String get updateUpToDate => 'أنت تستخدم أحدث إصدار.';
+
+  @override
+  String get updateCheckFailed => 'تعذّر فحص التحديثات. تأكد من الاتصال بالإنترنت وحاول مجددًا.';
+
+  @override
+  String updateBuildLabel(String build) {
+    return 'رقم الإصدار الداخلي: $build';
+  }
+
+  @override
+  String get voiceLogCopied => 'نُسخ سجل الصوت. الصقه في المحادثة.';
+
+  @override
+  String get attachmentsLabel => 'المرفقات';
+
+  @override
+  String get attachmentTypePhoto => 'صورة';
+
+  @override
+  String get attachmentTypeVoice => 'تسجيل صوتي';
+
+  @override
+  String get attachmentViewerClose => 'إغلاق';
+
+  @override
+  String get attachmentUnavailable => 'تعذّر عرض الصورة';
+
+  @override
+  String get profileTitle => 'الملف الشخصي';
+
+  @override
+  String get profileGuestName => 'مستخدم ديوني';
+
+  @override
+  String get profileEditName => 'تعديل الاسم';
+
+  @override
+  String get profileNameLabel => 'الاسم';
+
+  @override
+  String get profileNameHint => 'اكتب اسمك الكامل';
+
+  @override
+  String get profileNameRequired => 'الاسم مطلوب';
+
+  @override
+  String get profileNameSaved => 'تم تحديث الاسم';
+
+  @override
+  String get profileSave => 'حفظ';
+
+  @override
+  String get profileStatsTitle => 'ملخص نشاطك';
+
+  @override
+  String get profileStatAccounts => 'الحسابات';
+
+  @override
+  String get profileStatTransactions => 'العمليات';
+
+  @override
+  String get profileStatCurrencies => 'العملات';
+
+  @override
+  String get profileStatMemberSince => 'عضو منذ';
+
+  @override
+  String get profileSecurityTitle => 'الحساب والأمان';
+
+  @override
+  String get profileSignInMethod => 'طريقة تسجيل الدخول';
+
+  @override
+  String get profileMethodGoogle => 'حساب Google';
+
+  @override
+  String get profileMethodFacebook => 'حساب Facebook';
+
+  @override
+  String get profileMethodPassword => 'البريد وكلمة المرور';
+
+  @override
+  String get profileEmailVerified => 'البريد مؤكَّد';
+
+  @override
+  String get profileEmailNotVerified => 'البريد غير مؤكَّد';
+
+  @override
+  String get profileSendVerification => 'إرسال رابط التأكيد';
+
+  @override
+  String get profileVerificationSent => 'تم إرسال رابط التأكيد إلى بريدك';
+
+  @override
+  String get profileChangePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get profileChangePasswordSub => 'نرسل لك رابط تغييرها على بريدك';
+
+  @override
+  String get profilePasswordResetSent => 'أرسلنا رابط تغيير كلمة المرور إلى بريدك';
+
+  @override
+  String get profileLastSignIn => 'آخر تسجيل دخول';
+
+  @override
+  String get profileShortcutsTitle => 'بياناتي';
+
+  @override
+  String get profilePhoneEmpty => 'لم تُضف رقم هاتف';
+
+  @override
+  String get profileEmailEmpty => 'لا يوجد بريد إلكتروني';
+
+  @override
+  String get appLockForgot => 'نسيت كلمة المرور؟';
+
+  @override
+  String get appLockResetTitle => 'إعادة تعيين قفل التطبيق';
+
+  @override
+  String get appLockResetBodyPassword => 'للتأكد أنك صاحب الحساب، أدخل كلمة مرور حسابك في ديوني. سيُلغى القفل الحالي، ثم تعيّن كلمة مرور جديدة من الإعدادات.';
+
+  @override
+  String get appLockResetBodySocial => 'للتأكد أنك صاحب الحساب، سنطلب منك تأكيد دخولك بالحساب الذي سجّلت به. سيُلغى القفل الحالي، ثم تعيّن كلمة مرور جديدة من الإعدادات.';
+
+  @override
+  String get appLockResetPasswordHint => 'كلمة مرور حسابك';
+
+  @override
+  String get appLockResetConfirm => 'تأكيد وإلغاء القفل';
+
+  @override
+  String get appLockResetDone => 'أُلغي القفل. عيّن كلمة مرور جديدة من الإعدادات.';
+
+  @override
+  String get appLockResetFailed => 'تعذّر التأكد من هويتك. تحقق من كلمة المرور والاتصال.';
+
+  @override
+  String get appLockTooManyAttempts => 'محاولات كثيرة خاطئة، انتظر نحو نصف دقيقة ثم حاول.';
+
+  @override
+  String get socialLoginUnavailable => 'تعذّر تسجيل الدخول عبر هذه الخدمة حالياً، حاول لاحقاً أو استخدم طريقة أخرى';
 }

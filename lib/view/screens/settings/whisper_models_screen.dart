@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shell_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/voice/whisper_model_provider.dart';
+import '../../widgets/shared/app_popup.dart';
+import '../../widgets/shared/app_screen_chrome.dart';
 
 /// "نماذج التعرف المحلي" — opened from الإعدادات. At any time the person can download either
 /// Whisper model, switch the one in use, or delete a model to free space. The model in use keeps
@@ -34,37 +35,11 @@ class WhisperModelsScreen extends ConsumerWidget {
     final downloading = state is WhisperModelDownloading ? state : background;
     final failedMessage = state is WhisperModelFailed ? state.message : backgroundError;
 
-    return Scaffold(
-      backgroundColor: shell.background,
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           children: [
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [shell.headerTop, shell.headerBottom],
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
-                    onPressed: () => context.pop(),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      l10n.whisperModelsTitle,
-                      style: AppTextStyles.title(context).copyWith(color: Colors.white),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            AppHeaderBar(title: l10n.whisperModelsTitle),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(16),
@@ -131,18 +106,13 @@ class WhisperModelsScreen extends ConsumerWidget {
     required bool lastOne,
   }) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppPopup<bool>(
       context: context,
       builder: (dialogContext) {
         final shell = dialogContext.shellColors;
-        return AlertDialog(
-          backgroundColor: shell.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text(l10n.whisperModelDeleteTitle, style: AppTextStyles.title(dialogContext).copyWith(color: shell.textPrimary)),
-          content: Text(
-            lastOne ? '${l10n.whisperModelDeleteBody}\n\n${l10n.whisperModelDeleteLastNote}' : l10n.whisperModelDeleteBody,
-            style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary),
-          ),
+        return AppPopup(
+          title: l10n.whisperModelDeleteTitle,
+          icon: Icons.delete_outline_rounded,
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -153,6 +123,10 @@ class WhisperModelsScreen extends ConsumerWidget {
               child: Text(l10n.whisperModelDelete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(
+            lastOne ? '${l10n.whisperModelDeleteBody}\n\n${l10n.whisperModelDeleteLastNote}' : l10n.whisperModelDeleteBody,
+            style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary),
+          ),
         );
       },
     );
@@ -188,8 +162,12 @@ class _ModelCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final shell = context.shellColors;
     final isInstalled = installedBytes != null;
-    final title = option == WhisperModelOption.balanced ? l10n.whisperOptionBalancedTitle : l10n.whisperOptionAccurateTitle;
-    final subtitle = option == WhisperModelOption.balanced ? l10n.whisperOptionBalancedSubtitle : l10n.whisperOptionAccurateSubtitle;
+    final (title, subtitle) = switch (option) {
+      WhisperModelOption.fast => (l10n.whisperOptionFastTitle, l10n.whisperOptionFastSubtitle),
+      WhisperModelOption.balanced => (l10n.whisperOptionBalancedTitle, l10n.whisperOptionBalancedSubtitle),
+      WhisperModelOption.accurate => (l10n.whisperOptionAccurateTitle, l10n.whisperOptionAccurateSubtitle),
+      WhisperModelOption.arabicFast => (l10n.whisperOptionArabicFastTitle, l10n.whisperOptionArabicFastSubtitle),
+    };
     final status = isActive
         ? l10n.whisperModelActive
         : isInstalled
@@ -265,14 +243,14 @@ class _ModelCard extends StatelessWidget {
                 if (!isInstalled)
                   FilledButton.icon(
                     onPressed: anotherDownloading ? null : onDownload,
-                    style: FilledButton.styleFrom(backgroundColor: shell.accent, foregroundColor: Colors.white),
+                    style: FilledButton.styleFrom(backgroundColor: shell.accent, foregroundColor: shell.headerBottom),
                     icon: const Icon(Icons.download_rounded, size: 18),
                     label: Text('${l10n.whisperModelDownload} (~${option.approxMegabytes} MB)'),
                   ),
                 if (isInstalled && !isActive)
                   FilledButton.icon(
                     onPressed: onUse,
-                    style: FilledButton.styleFrom(backgroundColor: shell.accent, foregroundColor: Colors.white),
+                    style: FilledButton.styleFrom(backgroundColor: shell.accent, foregroundColor: shell.headerBottom),
                     icon: const Icon(Icons.check_rounded, size: 18),
                     label: Text(l10n.whisperModelUse),
                   ),

@@ -132,10 +132,9 @@ void main() {
     await tester.pumpAndSettle();
     final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
 
-    // The button itself, then the sheet's own copy of the same title once opened.
-    expect(find.text(l10n.reportsSheetTitle), findsOneWidget);
-
-    await tester.tap(find.text(l10n.reportsSheetTitle));
+    // "التقارير" is also the header title and the bottom-nav label (which uses the same icon), so
+    // the button is found as the ElevatedButton carrying that icon.
+    await tester.tap(find.widgetWithIcon(ElevatedButton, Icons.description_outlined));
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.reportsSheetTitle), findsWidgets);

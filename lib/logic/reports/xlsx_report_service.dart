@@ -7,6 +7,7 @@ import 'package:excel_plus/excel_plus.dart';
 
 import '../../data/models/account.dart';
 import 'pdf_report_service.dart' show ReportRow, StatementRow;
+import 'tabular_report.dart';
 
 /// Real, styled `.xlsx` output — a colored/centered table with a report title above it. This
 /// replaces `csv_report_service.dart` (deleted this batch — see the delivery notes for why),
@@ -32,13 +33,16 @@ import 'pdf_report_service.dart' show ReportRow, StatementRow;
 /// rightmost = first column in the PDF export) differs from the PDF version.
 class XlsxReportService {
   static const _titleFill = '#021534'; // brand navy — matches AppColors.backgroundTop
-  static const _titleFont = '#CA8906'; // brand gold — matches AppColors.gold
-  static const _headerFill = '#021534';
+  static const _titleFont = '#F0C24B'; // vivid brand gold (AppColors.gold, brighter for contrast on navy)
+  static const _headerFill = '#0B2A6B'; // royal navy, lighter than the title bar so the two read as layers
   static const _headerFont = '#FFFFFF';
-  static const _creditFill = '#DCEFE0'; // matches AppColors.creditCell
-  static const _debitFill = '#F6D9D2'; // matches AppColors.debitCell
-  static const _totalsFill = '#C8E6C9'; // matches PdfColors.green100 used in the PDF export
-  static const _gridlineColor = '#C7CDD6'; // thin neutral gray, close to PDF's PdfColors.grey300
+  static const _creditFill = '#BDE8C9'; // stronger than AppColors.creditCell so rows read at a glance
+  static const _debitFill = '#F7C1B8';
+  static const _totalsFill = '#FFE08A'; // gold total rows (same as ReportPalette.totalFill in the PDF)
+  static const _headingFill = '#F0C24B'; // gold band above each table
+  static const _zebraFill = '#EAF0FF';
+  static const _bodyFont = '#0B1B3F';
+  static const _gridlineColor = '#8FA3D1'; // soft blue-grey grid
 
   /// One shared thin-gray border, reused on every side of every styled cell below — this is what
   /// makes the sheet read as an actual bordered TABLE rather than just colored blocks of text,
@@ -105,16 +109,29 @@ class XlsxReportService {
     required String creditHeader,
     required String balanceHeader,
     required String totalRowLabel,
-    required String attachmentPresentLabel,
     required List<StatementRow> rows,
+    String attachmentsHeader = 'المرفقات',
+    String photoLabel = 'صورة',
+    String voiceLabel = 'تسجيل صوتي',
   }) {
     final workbook = Excel.createExcel();
     final sheet = workbook['Statement'];
     workbook.delete('Sheet1');
 
-    const columnCount = 5;
+    // Excel can't hold the audio, and an embedded photo can't be read at cell size, so the
+    // "المرفقات" column says WHAT is attached ("صورة" / "تسجيل صوتي"). It exists only when some
+    // row has an attachment.
+    final withAttachments = rows.any((r) => r.transaction.attachmentPath != null || r.transaction.voiceRecording != null);
+    final columnCount = withAttachments ? 6 : 5;
     _writeTitleRow(sheet, reportTitle, columnCount);
-    _writeHeaderRow(sheet, 1, [dateHeader, detailsHeader, debitHeader, creditHeader, balanceHeader]);
+    _writeHeaderRow(sheet, 1, [
+      dateHeader,
+      detailsHeader,
+      if (withAttachments) attachmentsHeader,
+      debitHeader,
+      creditHeader,
+      balanceHeader,
+    ]);
 
     var totalCredit = 0.0;
     var totalDebit = 0.0;
@@ -128,15 +145,17 @@ class XlsxReportService {
       }
       final date =
           '${row.transaction.date.year}-${row.transaction.date.month.toString().padLeft(2, '0')}-${row.transaction.date.day.toString().padLeft(2, '0')}';
-      final baseDetails = row.transaction.details ?? '—';
-      final detailsWithAttachment =
-          row.transaction.attachmentPath != null ? '$baseDetails $attachmentPresentLabel' : baseDetails;
+      final attachments = [
+        if (row.transaction.attachmentPath != null) photoLabel,
+        if (row.transaction.voiceRecording != null) voiceLabel,
+      ].join(' + ');
       _writeDataRow(
         sheet,
         rowIndex,
         [
           date,
-          detailsWithAttachment,
+          row.transaction.details ?? '—',
+          if (withAttachments) attachments.isEmpty ? '—' : attachments,
           isCredit ? '0' : row.transaction.amount.toStringAsFixed(0),
           isCredit ? row.transaction.amount.toStringAsFixed(0) : '0',
           row.runningBalance.abs().toStringAsFixed(0),
@@ -147,11 +166,75 @@ class XlsxReportService {
     }
 
     final finalBalance = rows.isEmpty ? 0.0 : rows.last.runningBalance;
-    _writeTotalsRow(sheet, rowIndex, ['', '', totalDebit.toStringAsFixed(0), totalCredit.toStringAsFixed(0), '']);
+    _writeTotalsRow(sheet, rowIndex, ['', '', if (withAttachments) '', totalDebit.toStringAsFixed(0), totalCredit.toStringAsFixed(0), '']);
     rowIndex++;
-    _writeTotalsRow(sheet, rowIndex, ['', totalRowLabel, '', '', finalBalance.abs().toStringAsFixed(0)]);
+    _writeTotalsRow(sheet, rowIndex, ['', totalRowLabel, if (withAttachments) '', '', '', finalBalance.abs().toStringAsFixed(0)]);
 
-    _writeColumnWidths(sheet, [14, 28, 14, 14, 14]);
+    _writeColumnWidths(sheet, [14, 28, if (withAttachments) 18, 14, 14, 14]);
+    return _encode(workbook);
+  }
+
+  /// Any [TabularReport]: one sheet, a merged title row, then for every table an optional merged
+  /// heading row, the header row and the lines (total lines highlighted, carry-over lines grey).
+  /// A blank row separates tables. [sheetName] must be a valid Excel sheet name (≤31 chars).
+  Uint8List buildTabular({required TabularReport report, String sheetName = 'Report'}) {
+    final workbook = Excel.createExcel();
+    final sheet = workbook[sheetName];
+    workbook.delete('Sheet1');
+
+    final columnCount = report.tables.fold<int>(1, (m, t) => t.headers.length > m ? t.headers.length : m);
+    _writeTitleRow(sheet, report.title, columnCount);
+    final widths = List<double>.filled(columnCount, 12);
+
+    var rowIndex = 1;
+    for (final table in report.tables) {
+      if (table.heading != null) {
+        sheet.merge(
+          CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: rowIndex),
+          CellIndex.indexByColumnRow(columnIndex: columnCount - 1, rowIndex: rowIndex),
+        );
+        final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: rowIndex));
+        cell.value = TextCellValue(table.heading!);
+        cell.cellStyle = CellStyle(
+          backgroundColorHex: ExcelColor.fromHexString(_headingFill),
+          fontColorHex: ExcelColor.fromHexString(_titleFill),
+          bold: true,
+          fontSize: 12,
+          horizontalAlign: HorizontalAlign.Center,
+          verticalAlign: VerticalAlign.Center,
+          topBorder: _gridBorder,
+          bottomBorder: _gridBorder,
+          leftBorder: _gridBorder,
+          rightBorder: _gridBorder,
+        );
+        rowIndex++;
+      }
+      _writeHeaderRow(sheet, rowIndex, table.headers);
+      rowIndex++;
+      for (var c = 0; c < table.headers.length; c++) {
+        final w = table.headers[c].length + 4.0;
+        if (w > widths[c]) widths[c] = w;
+      }
+      var zebra = 0;
+      for (final line in table.lines) {
+        switch (line.style) {
+          case ReportLineStyle.total:
+            _writeTotalsRow(sheet, rowIndex, line.cells);
+          case ReportLineStyle.subtle:
+            _writeDataRow(sheet, rowIndex, line.cells, fillHex: '#D5DDF2');
+          case ReportLineStyle.normal:
+            _writeDataRow(sheet, rowIndex, line.cells, fillHex: zebra.isEven ? '#FFFFFF' : _zebraFill);
+            zebra++;
+        }
+        for (var c = 0; c < line.cells.length && c < columnCount; c++) {
+          final w = line.cells[c].length + 3.0;
+          if (w > widths[c]) widths[c] = w > 48 ? 48 : w;
+        }
+        rowIndex++;
+      }
+      rowIndex++; // blank separator row
+    }
+    _writeColumnWidths(sheet, widths);
     return _encode(workbook);
   }
 
@@ -216,6 +299,7 @@ class XlsxReportService {
       cell.value = TextCellValue(values[col]);
       cell.cellStyle = CellStyle(
         backgroundColorHex: ExcelColor.fromHexString(fillHex),
+        fontColorHex: ExcelColor.fromHexString(_bodyFont),
         horizontalAlign: HorizontalAlign.Center,
         verticalAlign: VerticalAlign.Center,
         topBorder: _gridBorder,
@@ -232,6 +316,7 @@ class XlsxReportService {
       cell.value = TextCellValue(values[col]);
       cell.cellStyle = CellStyle(
         backgroundColorHex: ExcelColor.fromHexString(_totalsFill),
+        fontColorHex: ExcelColor.fromHexString(_titleFill),
         bold: true,
         horizontalAlign: HorizontalAlign.Center,
         verticalAlign: VerticalAlign.Center,

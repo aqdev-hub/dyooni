@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/voice/bluetooth_audio_route_service.dart';
 import '../../core/voice/speech_engine.dart';
 import '../../core/voice/system_speech_engine.dart';
+import '../../core/voice/voice_log.dart';
 import '../../core/voice/voice_output_service.dart';
 import '../../core/voice/whisper_model_provider.dart';
 import '../../core/voice/whisper_speech_engine.dart';
@@ -22,6 +22,9 @@ import '../transactions/transactions_provider.dart';
 import 'arabic_number_parser.dart';
 import 'transcript_cleaner.dart';
 import 'voice_command_parser.dart';
+import '../../data/models/currency_type.dart';
+import 'spoken_currency.dart';
+import 'wake_word_matcher.dart';
 
 /// Local recognition (Whisper). The engine looks the model files up when recording starts, so
 /// creating it never depends on the model being downloaded — the previous Vosk provider cast the
@@ -34,6 +37,7 @@ final whisperSpeechEngineProvider = Provider<WhisperSpeechEngine>((ref) {
       return state is WhisperModelReady ? state.files : null;
     },
     cleanTranscript: (raw) => TranscriptCleaner.clean(raw, prompt: whisperInitialPrompt),
+    isWakeWord: WakeWordMatcher.matches,
   );
   ref.onDispose(engine.dispose);
   return engine;
@@ -124,6 +128,8 @@ class VoiceState {
     this.clarifyingField,
     this.suggestedAccount,
     this.processingStep = 0,
+    this.bluetoothDeviceName,
+    this.bluetoothBattery,
   });
 
   final VoiceStatus status;
@@ -168,6 +174,10 @@ class VoiceState {
   /// Driven by what the controller is actually doing — never by a timer.
   final int processingStep;
 
+  /// Connected headset name / battery % (null = unknown). Only filled during Bluetooth mode.
+  final String? bluetoothDeviceName;
+  final int? bluetoothBattery;
+
   VoiceState copyWith({
     VoiceStatus? status,
     String? transcript,
@@ -182,6 +192,8 @@ class VoiceState {
     String? clarifyingField,
     Account? suggestedAccount,
     int? processingStep,
+    String? bluetoothDeviceName,
+    int? bluetoothBattery,
     bool clearSuggestedAccount = false,
     bool clearDraft = false,
     bool clearAccount = false,
@@ -202,6 +214,8 @@ class VoiceState {
         clarifyingField: clearClarifyingField ? null : clarifyingField ?? this.clarifyingField,
         suggestedAccount: clearSuggestedAccount ? null : suggestedAccount ?? this.suggestedAccount,
         processingStep: processingStep ?? this.processingStep,
+        bluetoothDeviceName: bluetoothDeviceName ?? this.bluetoothDeviceName,
+        bluetoothBattery: bluetoothBattery ?? this.bluetoothBattery,
       );
 }
 
@@ -236,6 +250,8 @@ class VoiceController extends StateNotifier<VoiceState> {
   StreamSubscription<SpeechEngineError>? _errorSubscription;
   StreamSubscription<void>? _activitySubscription;
   Timer? _bluetoothMonitor;
+  Timer? _reconnectWatch;
+  int _bluetoothAttempt = 0;
   Timer? _speechSilenceTimer;
   final _uuid = const Uuid();
   int _session = 0;
@@ -280,12 +296,12 @@ class VoiceController extends StateNotifier<VoiceState> {
     _speechSilenceTimer = null;
   }
 
-  void _bindEngine() {
+  void _bindEngine({SpeechEngine? override}) {
     _partialSubscription?.cancel();
     _finalSubscription?.cancel();
     _errorSubscription?.cancel();
     _activitySubscription?.cancel();
-    _engine = _ref.read(speechEngineProvider);
+    _engine = override ?? _ref.read(speechEngineProvider);
     _partialSubscription = _engine.partialResults.listen(_onPartial);
     _finalSubscription = _engine.finalResults.listen(_onFinal);
     _errorSubscription = _engine.errors.listen(_onEngineError);
@@ -310,7 +326,7 @@ class VoiceController extends StateNotifier<VoiceState> {
     try {
       return await _engine.stop();
     } catch (e) {
-      debugPrint('[voice] engine stop failed: $e');
+      VoiceLog.d('dialogue', 'engine stop failed: $e');
       ++_session;
       _clearSpeechEndTimer();
       state = state.copyWith(status: VoiceStatus.error, errorCode: e is SpeechEngineException ? e.code : 'recognition');
@@ -322,8 +338,48 @@ class VoiceController extends StateNotifier<VoiceState> {
   /// are acted on here — everything else (genuine silence, permission problems) is left to the
   /// existing silence-timeout / permission-check paths, which already handle those correctly.
   void _onEngineError(SpeechEngineError error) {
+    VoiceLog.d('dialogue', 'engine error: ${error.type.name} (${error.message}) while ${state.status.name}');
+    if (state.status == VoiceStatus.bluetoothWaitingWakeWord) {
+      // Waiting for the call word: every kind of recognizer hiccup (silence, no match, network)
+      // is just "keep waiting" — restart quietly instead of showing an error.
+      unawaited(_resumeWakeWaiting('error ${error.type.name}'));
+      return;
+    }
     if (error.type == SpeechEngineErrorType.network) {
       unawaited(_retryAfterNetworkBlip());
+    } else if (error.type == SpeechEngineErrorType.languageUnavailable) {
+      unawaited(_switchToLocalEngineOrFail('recognizer has no model for offline use'));
+    }
+  }
+
+  /// Weak/no internet: the cloud recognizer cannot answer, and the on-device attempt (see
+  /// SystemSpeechEngine) found no Arabic pack. When the local model is installed, this listening
+  /// session continues on it — for this screen only; the person's chosen mode is not changed.
+  Future<bool> _switchToLocalEngineOrFail(String why) async {
+    final listening = state.status == VoiceStatus.listening ||
+        state.status == VoiceStatus.bluetoothListeningCommand ||
+        state.status == VoiceStatus.confirmationListening;
+    if (!listening) return false;
+    final local = _ref.read(whisperSpeechEngineProvider);
+    final ready = _ref.read(whisperModelControllerProvider) is WhisperModelReady;
+    if (_engine is! SystemSpeechEngine || !ready) {
+      VoiceLog.d('dialogue', 'no local fallback ($why): engine=${_engine.runtimeType} localReady=$ready');
+      state = state.copyWith(status: VoiceStatus.error, errorCode: 'network');
+      return false;
+    }
+    VoiceLog.d('dialogue', 'switching this session to the local recognizer ($why)');
+    try {
+      await _engine.release();
+    } catch (_) {}
+    _bindEngine(override: local);
+    try {
+      await _startEngine();
+      _armSpeechEndTimer(_noSpeechAfter);
+      return true;
+    } catch (e) {
+      VoiceLog.d('dialogue', 'local fallback failed to start: $e');
+      state = state.copyWith(status: VoiceStatus.error, errorCode: 'network');
+      return false;
     }
   }
 
@@ -338,9 +394,11 @@ class VoiceController extends StateNotifier<VoiceState> {
         state.status == VoiceStatus.confirmationListening;
     if (!listening) return;
 
-    if (_networkRetryCount >= _maxNetworkRetries) {
+    if (_networkRetryCount >= _maxNetworkRetries || (_networkRetryCount >= 2 && _engine is SystemSpeechEngine)) {
       _networkRetryCount = 0;
-      state = state.copyWith(status: VoiceStatus.error, errorCode: 'network');
+      // Two failed tries on a weak connection are enough: go to the installed local recognizer
+      // rather than keep the person waiting (the engine already tried on-device mode).
+      await _switchToLocalEngineOrFail('network errors');
       return;
     }
     _networkRetryCount++;
@@ -378,7 +436,7 @@ class VoiceController extends StateNotifier<VoiceState> {
     try {
       await _engine.start().timeout(_engineStartTimeout);
     } on TimeoutException {
-      debugPrint('[voice] engine start timed out - releasing and retrying once');
+      VoiceLog.d('dialogue', 'engine start timed out - releasing and retrying once');
       try {
         await _engine.release().timeout(const Duration(seconds: 3));
       } catch (_) {
@@ -414,8 +472,26 @@ class VoiceController extends StateNotifier<VoiceState> {
 
   // ─────────────────────────── Phrase builders (all spoken aloud) ───────────────────────────
 
+  List<CurrencyType> _riyalChoices(String transcript) =>
+      SpokenCurrency.riyalChoices(transcript, _ref.read(currencyTypesProvider));
+
   /// Spoken currency names — the raw code ("LOCAL", "YER") must never reach the speech engine.
+  String _currencyNamesSpoken() => _ref.read(currencyTypesProvider).map((c) => c.name).join('، ');
+
+  /// Parses with the person's OWN currency list, so a spoken currency maps to one of their
+  /// currencies instead of a fixed code that may not exist for them.
+  VoiceCommandDraft _parse(String text) =>
+      _ref.read(voiceCommandParserProvider).parse(text, currencies: _ref.read(currencyTypesProvider));
+
   String _currencySpoken(String code, String languageCode) {
+    final list = _ref.read(currencyTypesProvider);
+    for (final c in list) {
+      if (c.id == code) return c.name;
+    }
+    return _legacyCurrencySpoken(code, languageCode);
+  }
+
+  String _legacyCurrencySpoken(String code, String languageCode) {
     if (languageCode == 'en') {
       return switch (code) {
         'YER' => 'Yemeni rial',
@@ -489,9 +565,8 @@ class VoiceController extends StateNotifier<VoiceState> {
         'accountName' =>
           "The account name needs a first and last name. Please say the full account name.",
         'sameAccount' => 'Do you mean the existing account $detail? Say yes or no.',
-        'currency' =>
-          "That currency isn't supported. Please say a supported one — Yemeni Rial, Saudi Riyal, "
-              "US Dollar, Dirham, Pound, or Dinar.",
+        'currency' => "I couldn't match that currency. Please say one of yours: $detail.",
+        'currencyWhich' => 'Which currency do you mean: $detail?',
         'direction' => 'Is this credit or debit? Please say credit or debit.',
         'editWhat' => 'Please say your edit.',
         _ => "I didn't hear anything. Please try speaking clearly.",
@@ -503,7 +578,8 @@ class VoiceController extends StateNotifier<VoiceState> {
       'account' => 'لم أتعرف على اسم الحساب. من فضلك قل اسم الحساب بوضوح.',
       'accountName' => 'اسم الحساب يجب أن يتكون من اسمين على الأقل. من فضلك أكمل الاسم الناقص.',
       'sameAccount' => 'هل تقصد الحساب الموجود $detail؟ قل نعم أو لا.',
-      'currency' => 'هذه العملة غير مدعومة. من فضلك قل عملة مدعومة، مثل ريال يمني أو سعودي أو دولار أو درهم أو جنيه أو دينار.',
+      'currency' => 'لم أجد هذه العملة ضمن عملاتك. من فضلك قل واحدة منها: $detail.',
+      'currencyWhich' => 'هل تقصد العملة $detail؟',
       'direction' => 'لم أفهم هل هذا الدين له أم عليه. من فضلك قل له أو عليه.',
       _ => 'لم ألتقط أي صوت. من فضلك حاول التحدث بوضوح.',
     };
@@ -530,6 +606,7 @@ class VoiceController extends StateNotifier<VoiceState> {
     ++_session;
     _networkRetryCount = 0;
     state = VoiceState(bluetoothMode: bluetoothMode);
+    unawaited(_voiceOutput.warmUp(languageCode: _ref.read(voiceRecognitionLanguageProvider)));
   }
 
   Future<void> startShortPress() async {
@@ -537,17 +614,77 @@ class VoiceController extends StateNotifier<VoiceState> {
   }
 
   Future<void> startBluetoothMode() async {
+    _reconnectWatch?.cancel();
+    unawaited(_wakeSubscription?.cancel());
+    final attempt = ++_bluetoothAttempt;
     state = const VoiceState(status: VoiceStatus.bluetoothConnecting, bluetoothMode: true);
-    if (!await _ref.read(bluetoothAudioRouteServiceProvider).isHeadsetConnected()) {
-      state = state.copyWith(status: VoiceStatus.bluetoothDisconnected, errorCode: 'connection');
+    final bluetooth = _ref.read(bluetoothAudioRouteServiceProvider);
+    // 1) The radio itself must be on — otherwise searching is pointless; say so immediately.
+    if (!await bluetooth.isBluetoothEnabled()) {
+      if (attempt == _bluetoothAttempt) state = state.copyWith(status: VoiceStatus.bluetoothDisconnected, errorCode: 'bluetoothOff');
+      return;
+    }
+    // 2) A headset may need a few seconds to connect after being switched on: really wait for it
+    // (this is the "searching" the screen shows), up to ~12 s, noticing if the person cancels or
+    // switches Bluetooth off meanwhile.
+    var found = await bluetooth.isHeadsetConnected();
+    for (var i = 0; !found && i < 12; i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (attempt != _bluetoothAttempt || state.status != VoiceStatus.bluetoothConnecting) return;
+      if (!await bluetooth.isBluetoothEnabled()) {
+        state = state.copyWith(status: VoiceStatus.bluetoothDisconnected, errorCode: 'bluetoothOff');
+        return;
+      }
+      found = await bluetooth.isHeadsetConnected();
+    }
+    if (attempt != _bluetoothAttempt || state.status != VoiceStatus.bluetoothConnecting) return;
+    if (!found) {
+      state = state.copyWith(status: VoiceStatus.bluetoothDisconnected, errorCode: 'noHeadset');
       return;
     }
     if (!await _engine.hasPermission()) {
       state = state.copyWith(status: VoiceStatus.bluetoothDisconnected, errorCode: 'permission');
       return;
     }
-    state = state.copyWith(status: VoiceStatus.bluetoothConnected);
+    final info = await _ref.read(bluetoothAudioRouteServiceProvider).headsetInfo();
+    state = state.copyWith(
+      status: VoiceStatus.bluetoothConnected,
+      bluetoothDeviceName: info.name,
+      bluetoothBattery: info.batteryPercent,
+    );
     await Future<void>.delayed(const Duration(milliseconds: 350));
+    await _armBluetoothWakeWaiting(attempt);
+  }
+
+  /// Puts the Bluetooth flow into "waiting for «ديوني»" AND really starts the recognizer / wake
+  /// listener. Used when the headset first connects and again after every saved entry — before,
+  /// the success screen only PRINTED the waiting text and nothing was listening.
+  Future<void> _armBluetoothWakeWaiting(int attempt) async {
+    VoiceLog.d('dialogue', 'arming wake word waiting (engine=${_engine.runtimeType})');
+    final engine = _engine;
+    if (engine is WhisperSpeechEngine && engine.canListenForWakeWord) {
+      // Local wake word: the FastConformer engine segments speech by loudness and checks each short
+      // utterance for «ديوني» — no extra model, nothing is recorded or saved while waiting.
+      state = state.copyWith(status: VoiceStatus.bluetoothWaitingWakeWord);
+      _startBluetoothMonitor();
+      await _wakeSubscription?.cancel();
+      _wakeSubscription = engine.wakeWordDetected.listen((_) {
+        if (state.status != VoiceStatus.bluetoothWaitingWakeWord) return;
+        state = state.copyWith(status: VoiceStatus.bluetoothWakeWordDetected);
+        unawaited(_beginListening(bluetoothMode: true, announceWake: true));
+      });
+      try {
+        await engine.startWakeListening();
+        return;
+      } catch (e) {
+        VoiceLog.d('dialogue', 'local wake word unavailable ($e) - listening for the command directly');
+        await _wakeSubscription?.cancel();
+        _wakeSubscription = null;
+      }
+      if (attempt != _bluetoothAttempt || !state.bluetoothMode) return;
+      await _beginListening(bluetoothMode: true);
+      return;
+    }
     if (!_engine.providesLiveText) {
       // Wake-word detection reads the recognizer's LIVE text, which a batch engine (Whisper) does
       // not produce; running it on every sound near the headset would drain the battery. So here
@@ -568,15 +705,71 @@ class VoiceController extends StateNotifier<VoiceState> {
   void _startBluetoothMonitor() {
     _bluetoothMonitor?.cancel();
     _bluetoothMonitor = Timer.periodic(const Duration(seconds: 2), (_) async {
+      // Only react while the headset is what we are actually waiting on / listening through. In
+      // the middle of understanding, confirming or saving an entry a drop must not throw the draft
+      // away — the monitor keeps running and checks again afterwards.
+      const watched = {
+        VoiceStatus.bluetoothConnected,
+        VoiceStatus.bluetoothWaitingWakeWord,
+        VoiceStatus.bluetoothWakeWordDetected,
+        VoiceStatus.bluetoothListeningCommand,
+        VoiceStatus.listening,
+      };
+      if (!state.bluetoothMode || !watched.contains(state.status)) return;
       if (!await _ref.read(bluetoothAudioRouteServiceProvider).isHeadsetConnected()) {
         _bluetoothMonitor?.cancel();
+        _clearSpeechEndTimer();
         await _engine.cancel();
-        state = state.copyWith(status: VoiceStatus.bluetoothDisconnected, errorCode: 'connection');
+        state = state.copyWith(status: VoiceStatus.bluetoothDisconnected, errorCode: 'dropped');
+        _startReconnectWatch();
       }
     });
   }
 
-  Future<void> _beginListening({required bool bluetoothMode}) async {
+  /// After a sudden drop: reconnect by itself the moment the headset is back, so hands-free use
+  /// recovers without touching the phone. Stops on cancel / retry / any other state.
+  void _startReconnectWatch() {
+    _reconnectWatch?.cancel();
+    _wakeSubscription?.cancel();
+    _reconnectWatch = Timer.periodic(const Duration(seconds: 3), (timer) async {
+      if (state.status != VoiceStatus.bluetoothDisconnected || state.errorCode != 'dropped') {
+        timer.cancel();
+        return;
+      }
+      if (await _ref.read(bluetoothAudioRouteServiceProvider).isHeadsetConnected()) {
+        timer.cancel();
+        await startBluetoothMode();
+      }
+    });
+  }
+
+  StreamSubscription<void>? _wakeSubscription;
+
+  Future<void> openBluetoothSettings() => _ref.read(bluetoothAudioRouteServiceProvider).openBluetoothSettings();
+
+  String _wakeReplySpeech(String languageCode) => languageCode == 'en' ? "Yes, I'm listening." : 'نعم، أنا أسمعك.';
+
+  /// Spoken answer to «ديوني» so the person knows, eyes-free, that the app heard them. The
+  /// recognizer is stopped first — otherwise it would hear this very sentence as the command.
+  Future<void> _announceWakeWord() async {
+    VoiceLog.d('dialogue', 'wake word heard - speaking the reply');
+    try {
+      await _engine.cancel();
+    } catch (_) {}
+    try {
+      await _speak(_wakeReplySpeech(_ref.read(voiceRecognitionLanguageProvider)))
+          .timeout(const Duration(seconds: 5));
+    } catch (e) {
+      VoiceLog.d('dialogue', 'wake reply speech failed ($e)');
+    }
+  }
+
+  Future<void> _beginListening({required bool bluetoothMode, bool announceWake = false}) async {
+    if (announceWake) {
+      final status = state.status;
+      await _announceWakeWord();
+      if (state.status != status) return; // cancelled / changed while speaking
+    }
     final session = ++_session;
     _networkRetryCount = 0;
     state = VoiceState(status: VoiceStatus.preparing, bluetoothMode: bluetoothMode);
@@ -655,10 +848,32 @@ class VoiceController extends StateNotifier<VoiceState> {
       return;
     }
     if (state.status == VoiceStatus.bluetoothWaitingWakeWord) {
-      if (text.replaceAll(' ', '').contains(wakeWord)) {
+      final heard = WakeWordMatcher.matches(text);
+      VoiceLog.d('dialogue', 'waiting for wake word, partial="$text" -> heard=$heard');
+      if (heard) {
         state = state.copyWith(status: VoiceStatus.bluetoothWakeWordDetected, transcript: text);
         unawaited(_restartAfterWakeWord());
       }
+    }
+  }
+
+  /// The cloud recognizer ends a session after every utterance (a FINAL result) and after silence
+  /// or errors. While waiting for «ديوني» that must never leave the app deaf: this puts the
+  /// recognizer back on, a moment later. Reported symptom: "it rarely answers the wake word".
+  Future<void> _resumeWakeWaiting(String why) async {
+    if (state.status != VoiceStatus.bluetoothWaitingWakeWord) return;
+    VoiceLog.d('dialogue', 'wake waiting: restarting the recognizer ($why)');
+    try {
+      await _engine.cancel();
+    } catch (_) {}
+    // Short on purpose: anything said during this gap is lost, and «ديوني» right after a wrong
+    // word is exactly the case that used to fail.
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    if (state.status != VoiceStatus.bluetoothWaitingWakeWord) return;
+    try {
+      await _startEngine();
+    } catch (e) {
+      VoiceLog.d('dialogue', 'wake waiting: restart failed ($e)');
     }
   }
 
@@ -666,7 +881,7 @@ class VoiceController extends StateNotifier<VoiceState> {
     final (_, wakeWordRecordingPath) = await _engine.stop();
     await _deleteRecording(wakeWordRecordingPath);
     if (state.status == VoiceStatus.bluetoothWakeWordDetected) {
-      await _beginListening(bluetoothMode: true);
+      await _beginListening(bluetoothMode: true, announceWake: true);
     }
   }
 
@@ -693,6 +908,17 @@ class VoiceController extends StateNotifier<VoiceState> {
     if (state.status == VoiceStatus.confirmationListening) {
       state = state.copyWith(transcript: text);
       unawaited(_finishVoiceConfirmation(text));
+      return;
+    }
+    if (state.status == VoiceStatus.bluetoothWaitingWakeWord) {
+      final heard = WakeWordMatcher.matches(text);
+      VoiceLog.d('dialogue', 'waiting for wake word, final="$text" -> heard=$heard');
+      if (heard) {
+        state = state.copyWith(status: VoiceStatus.bluetoothWakeWordDetected, transcript: text);
+        unawaited(_restartAfterWakeWord());
+      } else if (_engine.endsSessionOnFinal) {
+        unawaited(_resumeWakeWaiting('session ended without the wake word'));
+      }
     }
   }
 
@@ -781,7 +1007,14 @@ class VoiceController extends StateNotifier<VoiceState> {
     }
 
     state = state.copyWith(processingStep: 1);
-    var draft = _ref.read(voiceCommandParserProvider).parse(effectiveTranscript);
+    var draft = _parse(effectiveTranscript);
+    VoiceLog.d(
+      'dialogue',
+      'parsed: transcript="$effectiveTranscript" (live="${current.transcript}", engine="$engineTranscript") '
+      'name=${draft.accountName} amount=${draft.amount} currency=${draft.currency} '
+      'unsupported=${draft.currencyUnsupported} direction=${draft.direction?.name} '
+      'currencies=${_ref.read(currencyTypesProvider).map((c) => '${c.id}=${c.name}').join('|')}',
+    );
     if (_amountDoubtedByAlternatives(effectiveTranscript, _engine.lastAlternatives)) {
       // Same audio, different hypotheses about the number → the recognizer itself is not sure.
       // Ask for the amount instead of saving a guess.
@@ -871,7 +1104,7 @@ class VoiceController extends StateNotifier<VoiceState> {
         // account will be created from it once it passes the full-name check below).
         final matched = _matchAccount(effective, effective);
         updatedAccount = matched;
-        updatedDraft = draft.copyWith(accountName: matched?.name ?? effective.trim());
+        updatedDraft = draft.copyWith(accountName: matched?.name ?? VoiceCommandParser.joinCompoundNames(effective.trim()));
       case 'accountName':
         // FIX: the person was only ever asked for this because the FIRST attempt already had a
         // partial name (e.g. just "عبدالقدوس") that failed the two-word minimum — see
@@ -892,9 +1125,9 @@ class VoiceController extends StateNotifier<VoiceState> {
             : (spoken.toLowerCase().contains(existingFragment.toLowerCase()) ? spoken : '$existingFragment $spoken');
         final matched = _matchAccount(combinedName, combinedName);
         updatedAccount = matched;
-        updatedDraft = draft.copyWith(accountName: matched?.name ?? combinedName);
+        updatedDraft = draft.copyWith(accountName: matched?.name ?? VoiceCommandParser.joinCompoundNames(combinedName));
       case 'currency':
-        final reparsedCurrency = _ref.read(voiceCommandParserProvider).parse(effective);
+        final reparsedCurrency = _parse(effective);
         if (!reparsedCurrency.currencyUnsupported) {
           updatedDraft = draft.copyWith(currency: reparsedCurrency.currency, currencyUnsupported: false);
         }
@@ -949,7 +1182,8 @@ class VoiceController extends StateNotifier<VoiceState> {
     } else if (draft.amount == null) {
       await _ask('amount', draft.amountUncertain ? 'amountUncertain' : 'amount');
     } else if (draft.currencyUnsupported) {
-      await _ask('currency', 'currency');
+      final which = _riyalChoices(draft.transcript).length >= 2;
+      await _ask('currency', which ? 'currencyWhich' : 'currency');
     } else {
       state = state.copyWith(status: VoiceStatus.awaitingConfirmation, clearError: true, clearClarifyingField: true);
       await _speakThenListenForConfirmation();
@@ -966,7 +1200,12 @@ class VoiceController extends StateNotifier<VoiceState> {
   Future<void> _speakThenListenForClarification(String field, {String? detail}) async {
     final session = _session;
     _clearSpeechEndTimer();
-    await _speak(_clarificationSpeech(field, _ref.read(voiceRecognitionLanguageProvider), detail: detail));
+    final spokenDetail = field == 'currency'
+        ? _currencyNamesSpoken()
+        : field == 'currencyWhich'
+            ? _riyalChoices(state.draft?.transcript ?? '').map((c) => c.name).join(' أم ')
+            : detail;
+    await _speak(_clarificationSpeech(field, _ref.read(voiceRecognitionLanguageProvider), detail: spokenDetail));
     if (session != _session) return;
     state = state.copyWith(
       status: state.bluetoothMode ? VoiceStatus.bluetoothListeningCommand : VoiceStatus.listening,
@@ -1024,10 +1263,11 @@ class VoiceController extends StateNotifier<VoiceState> {
     final draft = state.draft;
     if (draft == null) return;
     final tokens = _speechTokens(spoken);
+    VoiceLog.d('dialogue', 'confirmation heard: "$spoken" tokens=$tokens');
 
     // 1. Cancel is checked FIRST and acts immediately — never gated behind another question.
-    const strongCancel = {'الغ', 'الغاء', 'الغي', 'الغيه', 'cancel', 'توقف', 'كنسل'};
-    const weakCancel = {'لا', 'no', 'رجوع'};
+    const strongCancel = {'الغ', 'الغاء', 'الغي', 'الغيه', 'الغيها', 'cancel', 'توقف', 'كنسل'};
+    const weakCancel = {'لا', 'no', 'رجوع', 'كلا', 'ابدا'};
     if (tokens.any(strongCancel.contains) || (tokens.length <= 2 && tokens.any(weakCancel.contains))) {
       await _cancelWithSpeech();
       return;
@@ -1042,13 +1282,13 @@ class VoiceController extends StateNotifier<VoiceState> {
 
     // 3. Save on the FIRST utterance of any ordinary "yes"/"save" word.
     if (_isYes(tokens)) {
+      VoiceLog.d('dialogue', 'confirmation -> save');
       await confirm();
       return;
     }
 
     // 4. A bare "تعديل" — ask what to change.
-    const editWords = {'تعديل', 'عدل', 'غير', 'غيير', 'تغيير', 'بدل', 'edit', 'change'};
-    if (tokens.any(editWords.contains)) {
+    if (_isEditRequest(tokens)) {
       await _askWhatToEditThenListen();
       return;
     }
@@ -1063,12 +1303,69 @@ class VoiceController extends StateNotifier<VoiceState> {
       ];
 
   static const _yesTokens = {
-    'نعم', 'ايوه', 'ايوا', 'ايه', 'اي', 'صحيح', 'صح', 'موافق', 'تمام', 'اكد', 'تاكيد', 'اوك',
-    'yes', 'correct', 'save', 'ok', 'okay', 'yeah',
+    'نعم', 'نعمم', 'ايوه', 'ايوا', 'ايوة', 'ايه', 'اي', 'اجل', 'بلي', 'صحيح', 'صح', 'موافق', 'موافقه',
+    'تمام', 'اكيد', 'اكد', 'تاكيد', 'اوك', 'ماشي', 'طيب', 'حاضر', 'تم', 'امض', 'امضي', 'كمل', 'اكمل',
+    'yes', 'correct', 'save', 'ok', 'okay', 'yeah', 'confirm',
   };
 
-  bool _isYes(List<String> tokens) =>
-      tokens.any((t) => _yesTokens.contains(t) || t.startsWith('حفظ') || t.startsWith('احفظ'));
+  /// A request to change something: the bare word ("تعديل") or any common form of it, with the
+  /// attached «و/ال/ب/ف» that recognizers glue on, and one wrong letter allowed for the long word.
+  static const _editWords = {
+    'تعديل', 'تعديله', 'تعديلها', 'عدل', 'عدلها', 'عدله', 'اعدل', 'عدلو', 'عدلوا', 'غير', 'غيره',
+    'غيرها', 'غيير', 'تغيير', 'بدل', 'بدله', 'بدلها', 'صحح', 'صححه', 'صححها', 'تصحيح', 'edit', 'change',
+  };
+
+  bool _isEditRequest(List<String> tokens) => tokens.any((raw) {
+        for (final t in {raw, if (raw.length > 3 && 'وبفل'.contains(raw[0])) raw.substring(1), if (raw.length > 4 && raw.startsWith('ال')) raw.substring(2)}) {
+          if (_editWords.contains(t)) return true;
+          if (t.length >= 5 && _withinOneEdit(t, 'تعديل')) return true;
+        }
+        return false;
+      });
+
+  /// Words that mean "save" once the local model's typical slips are allowed for: a one-letter
+  /// substitution/drop/insert ("حفض", "حفز", "احفض", "حف"). Real-device finding: a CTC model
+  /// returns only a few characters for a one-word answer, so exact matching missed "حفظ".
+  static const _saveStems = ['حفظ', 'احفظ', 'خزن', 'سجل', 'ثبت'];
+
+  static bool _withinOneEdit(String a, String b) {
+    if ((a.length - b.length).abs() > 1) return false;
+    var i = 0;
+    var j = 0;
+    var edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] == b[j]) {
+        i++;
+        j++;
+        continue;
+      }
+      if (++edits > 1) return false;
+      if (a.length > b.length) {
+        i++;
+      } else if (a.length < b.length) {
+        j++;
+      } else {
+        i++;
+        j++;
+      }
+    }
+    return edits + (a.length - i) + (b.length - j) <= 1;
+  }
+
+  bool _isYes(List<String> tokens) => tokens.any((raw) {
+        if (_yesTokens.contains(raw)) return true;
+        // Attached conjunction/pronoun forms: "وحفظ", "احفظه", "احفظها".
+        var t = raw.length > 3 && raw.startsWith('و') ? raw.substring(1) : raw;
+        for (final suffix in const ['ها', 'ه']) {
+          if (t.length > 3 && t.endsWith(suffix)) {
+            t = t.substring(0, t.length - suffix.length);
+            break;
+          }
+        }
+        if (t.startsWith('حفظ') || t.startsWith('احفظ')) return true;
+        if (t.length < 2 || t.length > 5) return false;
+        return _saveStems.any((stem) => _withinOneEdit(t, stem));
+      });
 
   /// `true` = yes, `false` = no, `null` = neither (used for the "same account?" question).
   bool? _yesNo(String text) {
@@ -1092,7 +1389,7 @@ class VoiceController extends StateNotifier<VoiceState> {
     if (edit.accountNameHint != null) {
       final matched = _matchAccount(edit.accountNameHint, edit.accountNameHint!);
       updatedAccount = matched;
-      updatedDraft = updatedDraft.copyWith(accountName: matched?.name ?? edit.accountNameHint);
+      updatedDraft = updatedDraft.copyWith(accountName: matched?.name ?? VoiceCommandParser.joinCompoundNames(edit.accountNameHint!));
       _nameDecided = false;
     }
     _lastEditedField = edit.field;
@@ -1273,9 +1570,7 @@ class VoiceController extends StateNotifier<VoiceState> {
   /// A currency the speaker NAMED explicitly (a bare "ريال" does not count — it must never
   /// silently change the currency of an amount that is only being corrected).
   String? _explicitCurrency(String text) {
-    if (!RegExp('يمني|سعودي|دولار|درهم|جنيه|دينار|اماراتي|إماراتي|مصري|كويتي').hasMatch(text)) return null;
-    final parsed = _ref.read(voiceCommandParserProvider).parse(text);
-    return parsed.currencyUnsupported ? null : parsed.currency;
+    return SpokenCurrency.match(text, _ref.read(currencyTypesProvider));
   }
 
   /// Cloud recognizers return several ranked hypotheses. Keep the first unless a LATER one parses
@@ -1331,7 +1626,7 @@ class VoiceController extends StateNotifier<VoiceState> {
     return best;
   }
 
-  String _canonicalName(String value) => value
+  String _canonicalName(String value) => VoiceCommandParser.joinCompoundNames(value)
       .toLowerCase()
       .replaceAll(RegExp('[أإآ]'), 'ا')
       .replaceAll('ة', 'ه')
@@ -1491,7 +1786,7 @@ class VoiceController extends StateNotifier<VoiceState> {
     final draft = state.draft;
     var account = state.account;
     if (draft == null || draft.amount == null || draft.direction == null) return;
-    final accountName = account?.name ?? draft.accountName;
+    final accountName = account?.name ?? (draft.accountName == null ? null : VoiceCommandParser.joinCompoundNames(draft.accountName!));
     if (accountName == null) return;
 
     state = state.copyWith(status: VoiceStatus.saving);
@@ -1531,6 +1826,27 @@ class VoiceController extends StateNotifier<VoiceState> {
     // "ثم يتوقف الميكروفون عن التشغيل" from the spec. [startAnother] is the only way back in.
     state = state.copyWith(status: VoiceStatus.success);
     await _speak(_successSpeech(_ref.read(voiceRecognitionLanguageProvider)));
+    if (state.bluetoothMode && state.status == VoiceStatus.success) {
+      unawaited(_rearmBluetoothAfterSave());
+    }
+  }
+
+  /// Hands-free mode: after the "saved" acknowledgement is spoken, go back to really waiting for
+  /// the wake word so the next entry needs no touch. The success card stays visible briefly.
+  Future<void> _rearmBluetoothAfterSave() async {
+    final attempt = _bluetoothAttempt;
+    final session = _session;
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (state.status != VoiceStatus.success || !state.bluetoothMode) return;
+    if (attempt != _bluetoothAttempt || session != _session) return;
+    VoiceLog.d('dialogue', 'entry saved in Bluetooth mode - re-arming the wake word');
+    try {
+      await _engine.cancel();
+    } catch (_) {}
+    state = const VoiceState(status: VoiceStatus.bluetoothConnected, bluetoothMode: true);
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (attempt != _bluetoothAttempt || !state.bluetoothMode) return;
+    await _armBluetoothWakeWaiting(attempt);
   }
 
   void startAnother() {
@@ -1553,6 +1869,9 @@ class VoiceController extends StateNotifier<VoiceState> {
     _networkRetryCount = 0;
     _clearSpeechEndTimer();
     _bluetoothMonitor?.cancel();
+    _reconnectWatch?.cancel();
+    unawaited(_wakeSubscription?.cancel());
+    ++_bluetoothAttempt;
     await _voiceOutput.stop();
     try {
       await _engine.cancel();
@@ -1580,6 +1899,8 @@ class VoiceController extends StateNotifier<VoiceState> {
   void dispose() {
     _clearSpeechEndTimer();
     _bluetoothMonitor?.cancel();
+    _reconnectWatch?.cancel();
+    _wakeSubscription?.cancel();
     _partialSubscription?.cancel();
     _finalSubscription?.cancel();
     _errorSubscription?.cancel();

@@ -28,6 +28,9 @@ import '../../../logic/settings/direction_labels.dart';
 import '../../../logic/settings/general_settings_provider.dart';
 import '../../../logic/transactions/transactions_provider.dart';
 import '../../widgets/shared/amount_in_words.dart';
+import '../../widgets/shared/app_popup.dart';
+import '../../widgets/shared/app_screen_chrome.dart';
+import '../../widgets/accounts/auto_message_prompt.dart';
 import '../../widgets/shared/app_snackbar.dart';
 import '../../widgets/shared/account_ceiling_exceeded_dialog.dart';
 import '../../widgets/shared/direction_choice.dart';
@@ -286,6 +289,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       details: _detailsController.text.trim().isEmpty ? null : _detailsController.text.trim(),
       attachmentPath: _attachmentPath,
       voiceRecording: existing?.voiceRecording,
+      transferId: existing?.transferId,
     );
   }
 
@@ -304,20 +308,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   Future<void> _openEditAccountForCeiling(Account account) {
-    return showDialog<void>(
+    return showAppPopup<void>(
       context: context,
       barrierColor: Colors.black54,
-      builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: SizedBox(
-          width: 340,
-          height: 540,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            child: AddAccountScreen(existingAccount: account),
-          ),
-        ),
+      builder: (_) => AppPopupFrame(
+        maxWidth: 400,
+        height: 540,
+        child: AddAccountScreen(existingAccount: account),
       ),
     );
   }
@@ -362,9 +359,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       // have vanished when it differs from the page that was open.
       ref.read(selectedCurrencyIdProvider.notifier).state = _currencyCode;
       AppSnackBar.showSuccess(context, l10n.transactionSavedSuccessMessage);
+      // Automatic balance message (see logic/messages/auto_message_provider.dart): a no-op unless
+      // the person turned it on for this account.
+      await offerAutoMessage(context, ref, transaction);
+      if (!mounted) return;
       if (keepAdding) {
         _resetForm();
-      } else {
+      } else if (context.canPop()) {
+        // Guarded: with nothing to go back to, pop() throws and would turn a successful save into
+        // an error message.
         context.pop();
       }
     } catch (_) {
@@ -388,7 +391,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (!mounted) return;
       ref.read(selectedCurrencyIdProvider.notifier).state = _currencyCode;
       AppSnackBar.showSuccess(context, l10n.transactionUpdatedSuccessMessage);
-      context.pop();
+      if (context.canPop()) {
+        context.pop();
+      }
     } catch (_) {
       if (!mounted) return;
       AppSnackBar.showError(context, l10n.unexpectedError);
@@ -402,15 +407,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final existing = widget.existingTransaction;
     if (existing == null) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppPopup<bool>(
       context: context,
       builder: (dialogContext) {
         final dShell = dialogContext.shellColors;
-        return AlertDialog(
-          backgroundColor: dShell.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text(l10n.deleteTransactionConfirmTitle, style: AppTextStyles.title(dialogContext).copyWith(color: dShell.textPrimary)),
-          content: Text(l10n.deleteTransactionConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
+        return AppPopup(
+          title: l10n.deleteTransactionConfirmTitle,
+          icon: Icons.delete_outline_rounded,
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel, style: TextStyle(color: dShell.textSecondary))),
             TextButton(
@@ -418,6 +421,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               child: Text(l10n.delete, style: const TextStyle(color: AppColors.debit, fontWeight: FontWeight.w700)),
             ),
           ],
+          child: Text(l10n.deleteTransactionConfirmBody, style: AppTextStyles.body(dialogContext).copyWith(color: dShell.textSecondary)),
         );
       },
     );
@@ -447,8 +451,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final debitLabel = resolveDebitLabel(l10n, settings);
     final showAmountInWords = settings?.showAmountInWordsWhileTyping ?? true;
 
-    return Scaffold(
-      backgroundColor: shell.background,
+    return AppScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(10),
@@ -457,6 +460,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             children: [
               ModalHeaderBar(
                 title: isEditing ? l10n.editTransactionTitle : l10n.addTransactionTitle,
+                icon: Icons.keyboard_hide_rounded,
+                onIconTap: () => FocusScope.of(context).unfocus(),
                 onClose: _close,
               ),
               const SizedBox(height: 8),

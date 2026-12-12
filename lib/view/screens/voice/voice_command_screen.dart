@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,10 +9,15 @@ import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_shell_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/voice_palette.dart';
+import '../../../core/voice/voice_log.dart';
 import '../../../logic/voice/voice_provider.dart';
 import '../../../logic/settings/general_settings_provider.dart';
 import '../../../data/models/general_settings.dart';
 import '../../widgets/home/app_drawer.dart';
+import '../../widgets/shared/app_popup.dart';
+import '../../widgets/shared/app_screen_chrome.dart';
+import '../../widgets/shared/modal_header_bar.dart';
+import '../../widgets/shared/app_snackbar.dart';
 import '../../widgets/shared/main_bottom_nav.dart';
 import '../../widgets/voice/voice_command_sheet.dart';
 import '../../widgets/voice/whisper_model_gate.dart';
@@ -38,30 +43,26 @@ class _VoiceCommandScreenState extends ConsumerState<VoiceCommandScreen> {
   // an autoDispose provider whose own dispose() cancels the recording and frees the engine, so
   // leaving the screen is already handled there.
 
-  void _goHome(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/home');
-    }
-  }
+  /// The bottom bar behaves like tabs: "الرئيسية" always lands on Home. It used to pop ONE screen,
+  /// so after Home → التقارير → صوتي it went back to التقارير instead of Home (and needed a second
+  /// tap). `go` replaces the whole stack with Home.
+  void _goHome(BuildContext context) => context.go('/home');
 
   Future<void> _showInfo(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final shell = context.shellColors;
-    await showDialog<void>(
+    await showAppPopup<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: shell.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: Text(l10n.voiceInfoTitle, style: AppTextStyles.title(dialogContext).copyWith(color: shell.textPrimary)),
-        content: Text(l10n.voiceInfoBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
+      builder: (dialogContext) => AppPopup(
+        title: l10n.voiceInfoTitle,
+        icon: Icons.info_outline_rounded,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(l10n.confirm, style: TextStyle(color: shell.accent)),
           ),
         ],
+        child: Text(l10n.voiceInfoBody, style: AppTextStyles.body(dialogContext).copyWith(color: shell.textSecondary)),
       ),
     );
   }
@@ -97,17 +98,25 @@ class _VoiceCommandScreenState extends ConsumerState<VoiceCommandScreen> {
                     ),
                   ),
                   Expanded(
-                    child: Text(
-                      isConfirming ? l10n.voiceConfirmTitle : l10n.voiceScreenTitle,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.headline(context).copyWith(color: palette.headerGold, fontSize: 21, height: 1.3),
+                    // Long-press: copies the voice diagnostic log (see VoiceLog) so it can be pasted
+                    // when the phone is not attached to a computer.
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onLongPress: () async {
+                        await Clipboard.setData(ClipboardData(text: VoiceLog.dump()));
+                        if (context.mounted) AppSnackBar.showSuccess(context, l10n.voiceLogCopied);
+                      },
+                      child: Text(
+                        isConfirming ? l10n.voiceConfirmTitle : l10n.voiceScreenTitle,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.headline(context).copyWith(color: palette.headerGold, fontSize: 21, height: 1.3),
+                      ),
                     ),
                   ),
                   if (isConfirming)
-                    // Reference stage 5: a left-pointing arrow in the info slot. `textDirection:
-                    // ltr` pins the glyph to "←" in both languages; it cancels the pending entry.
+                    // Reference stage 5: the shared back arrow in the info slot; it cancels the pending entry.
                     IconButton(
-                      icon: Icon(Icons.arrow_back_rounded, color: palette.headerGold, size: 30, textDirection: TextDirection.ltr),
+                      icon: const AppBackArrow(size: 30),
                       onPressed: () => unawaited(ref.read(voiceProvider.notifier).cancel()),
                     )
                   else
@@ -124,7 +133,7 @@ class _VoiceCommandScreenState extends ConsumerState<VoiceCommandScreen> {
                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [palette.bodyTop, palette.bodyBottom]),
                 ),
                 child: CustomPaint(
-                  painter: _WavesPainter(color: palette.wave),
+                  painter: AppWavesPainter(color: palette.wave),
                   child: ref.watch(generalSettingsProvider).when(
                         loading: () => Center(child: CircularProgressIndicator(color: shell.accent)),
                         error: (_, __) => _scrollable(WhisperModelGate(child: _sheet())),
@@ -146,7 +155,8 @@ class _VoiceCommandScreenState extends ConsumerState<VoiceCommandScreen> {
                   unawaited(ref.read(voiceProvider.notifier).startBluetoothMode());
                 }
               },
-              onReports: () => context.push('/reports'),
+              // Tab-like: replace this screen instead of stacking another one on top of it.
+              onReports: () => context.pushReplacement('/reports'),
             ),
           ],
         ),
@@ -166,33 +176,6 @@ class _VoiceCommandScreenState extends ConsumerState<VoiceCommandScreen> {
           ),
         ),
       );
-}
-
-/// Two soft translucent waves along the bottom of the body (reference background flourish).
-class _WavesPainter extends CustomPainter {
-  const _WavesPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    void wave(double baseline, double amplitude, double phase, double alpha) {
-      final path = Path()..moveTo(0, size.height);
-      for (var x = 0.0; x <= size.width; x += 4) {
-        final y = size.height - baseline + amplitude * math.sin((x / size.width) * 2 * math.pi + phase);
-        path.lineTo(x, y);
-      }
-      path
-        ..lineTo(size.width, size.height)
-        ..close();
-      canvas.drawPath(path, Paint()..color = color.withValues(alpha: alpha));
-    }
-
-    wave(size.height * 0.16, 14, 0.4, 0.55);
-    wave(size.height * 0.10, 10, 2.1, 0.45);
-  }
-
-  @override
-  bool shouldRepaint(covariant _WavesPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// Sets the entry mode once, from INSIDE the model gate — i.e. only once the recognizer's model is

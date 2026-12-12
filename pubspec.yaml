@@ -2,11 +2,11 @@ name: dyooni
 description: >
   تطبيق تسجيل وإدارة الديون بالصوت والنص — Hybrid architecture, Riverpod state management.
 publish_to: "none"
-version: 0.1.0+1
+version: 0.3.0+3
 
 environment:
-  sdk: ">=3.7.0 <4.0.0"
-  flutter: ">=3.29.0"
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.1"
 
 dependencies:
   flutter:
@@ -94,6 +94,10 @@ dependencies:
   # engine relies on its request options. Requires Dart >= 3.7 / Flutter >= 3.29 and Android API 24+
   # (see android/app/build.gradle.kts). It pulls in ffmpeg_kit_flutter_new_min on its own.
   whisper_ggml: 2.8.1
+  # Local Arabic recognition with NVIDIA's FastConformer (ONNX, int8) — experimental option next to
+  # Whisper (see lib/core/voice/fast_conformer_decoder.dart). Ships native code for Android.
+  # ACTION NEEDED: flutter pub get   (version not verified from this sandbox — pub.dev is blocked)
+  sherpa_onnx: ^1.12.14
 
   # Lets the person pick an existing file from their device (the local backup screen's
   # "استعادة من ملف" / restore-from-file flow, to choose a previously exported .dyoonibackup
@@ -141,6 +145,10 @@ dependencies:
 
   # NEW this batch — opens the device's phone dialer (`tel:` URI) from the account's call icon.
   url_launcher: ^6.3.1
+  # إشعارات التذكير بموعد السداد (محلية، بلا خادم). v22 لأن v19 يتعارض مع excel_plus (xml ^6 مقابل ^7)،
+  # وهي تتطلب Flutter 3.38+ وواجهتها بمعاملات مسمّاة.
+  flutter_local_notifications: ^22.3.2
+  timezone: ^0.11.0
 
   # NEW this batch, promoted from a transitive dependency (was already resolved at 4.9.1 via
   # image_picker/pdf) to a DIRECT one — now imported directly to rotate a transaction's attached
@@ -149,7 +157,6 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   excel_plus: ^2.20.0
-  vosk_flutter_service: ^0.1.2
   http: ^1.6.0
   archive: ^4.0.9
 

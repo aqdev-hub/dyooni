@@ -9,7 +9,12 @@ import 'package:whisper_ggml/whisper_ggml.dart' show Whisper, WhisperModel;
 /// Sample rate Whisper expects and the recorder captures at. Whisper is trained on 16 kHz mono.
 const whisperSampleRate = 16000;
 
-/// The two Whisper models offered for local recognition. Both are `ggml` files published by the
+const _fastConformerBase = 'https://github.com/aqdev-hub/dyooni/releases/download/models-fastconformer-ar-v1';
+
+/// Which runtime executes a model file.
+enum VoiceModelEngine { whisper, sherpa }
+
+/// The three Whisper models offered for local recognition. Both are `ggml` files published by the
 /// whisper.cpp project on Hugging Face and are downloaded ONCE, then run fully offline.
 ///
 /// Both are quantised (q5): roughly a third of the original size with a small accuracy cost, which
@@ -19,16 +24,34 @@ const whisperSampleRate = 16000;
 ///    noticeably longer. Whether that is acceptable depends on the phone, so it is the person's
 ///    choice, not ours.
 enum WhisperModelOption {
+  fast('fast', 'ggml-base-q5_1.bin', 60),
   balanced('balanced', 'ggml-small-q5_1.bin', 190),
-  accurate('accurate', 'ggml-medium-q5_0.bin', 540);
+  accurate('accurate', 'ggml-medium-q5_0.bin', 540),
 
-  const WhisperModelOption(this.id, this.fileName, this.approxMegabytes);
+  /// EXPERIMENTAL: NVIDIA FastConformer for Arabic (CTC, int8 ONNX, CC-BY-4.0) run through
+  /// sherpa-onnx. Built for Arabic, not a general multilingual model, and decodes a short clip in
+  /// a fraction of a second instead of Whisper's fixed 30-second window. Hosted as assets of the
+  /// project's own GitHub release `models-fastconformer-ar-v1` — see [_fastConformerBase] and
+  /// release/MODEL_MIRROR.md (upload steps + attribution).
+  arabicFast('arabic_fast', 'fastconformer-ar-int8.onnx', 166, engine: VoiceModelEngine.sherpa);
+
+  const WhisperModelOption(this.id, this.fileName, this.approxMegabytes, {this.engine = VoiceModelEngine.whisper});
 
   final String id;
   final String fileName;
   final int approxMegabytes;
+  final VoiceModelEngine engine;
 
-  Uri get url => Uri.parse('https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$fileName');
+  Uri get url => engine == VoiceModelEngine.sherpa
+      ? Uri.parse('$_fastConformerBase/model.int8.onnx')
+      : Uri.parse('https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$fileName');
+
+  /// The vocabulary file the sherpa model needs next to it (null for Whisper models).
+  Uri? get tokensUrl => engine == VoiceModelEngine.sherpa ? Uri.parse('$_fastConformerBase/tokens.txt') : null;
+  String? get tokensFileName => engine == VoiceModelEngine.sherpa ? 'fastconformer-ar-tokens.txt' : null;
+
+  /// Smallest believable size of the main file (published file: 173,888,072 bytes ≈ 166 MiB).
+  int get minBytes => engine == VoiceModelEngine.sherpa ? 100 * 1024 * 1024 : 20 * 1024 * 1024;
 
   static WhisperModelOption? fromId(String? id) {
     for (final option in values) {
@@ -47,10 +70,13 @@ const _vadMinBytes = 100 * 1024;
 
 /// The model files ready for the engine.
 class WhisperModelFiles {
-  const WhisperModelFiles({required this.option, required this.modelPath, this.vadPath});
+  const WhisperModelFiles({required this.option, required this.modelPath, this.vadPath, this.tokensPath});
   final WhisperModelOption option;
   final String modelPath;
   final String? vadPath;
+
+  /// Vocabulary file of a sherpa model (null for Whisper).
+  final String? tokensPath;
 }
 
 /// One state per stage of getting a model ready (sealed, so an invalid combination such as
@@ -122,6 +148,11 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   static const _connectTimeout = Duration(seconds: 20);
   static const _stallTimeout = Duration(seconds: 30);
 
+  /// Big models are fetched as several parallel byte ranges: a single connection is often
+  /// throttled per-connection by the host / network, and four of them are typically 2–4× faster.
+  static const _segmentCount = 4;
+  static const _minSegmentedBytes = 30 * 1024 * 1024;
+
   /// First four bytes of every ggml model: the magic number 0x67676d6c ("ggml") little-endian.
   static const _ggmlMagic = <int>[0x6c, 0x6d, 0x67, 0x67];
   static const _minModelBytes = 20 * 1024 * 1024;
@@ -129,6 +160,18 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   Future<void>? _active;
   WhisperModelOption? _target;
   bool _cancelRequested = false;
+  final Set<http.Client> _openClients = {};
+
+  http.Client _newClient() {
+    final c = http.Client();
+    _openClients.add(c);
+    return c;
+  }
+
+  void _release(http.Client c) {
+    _openClients.remove(c);
+    c.close();
+  }
 
   @override
   WhisperModelState build() {
@@ -144,6 +187,11 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   }
 
   Future<File> _fileFor(WhisperModelOption option) async => File('${(await _dir()).path}/${option.fileName}');
+  Future<File?> _tokensFor(WhisperModelOption option) async {
+    final name = option.tokensFileName;
+    return name == null ? null : File('${(await _dir()).path}/$name');
+  }
+
   Future<File> _choiceFile() async => File('${(await _dir()).path}/choice.txt');
 
   Future<void> _init() async {
@@ -195,14 +243,28 @@ class WhisperModelController extends Notifier<WhisperModelState> {
     final background = state is WhisperModelReady;
     _cancelRequested = false;
     try {
-      if (!await _isInstalled(option)) {
+      final modelFile = await _fileFor(option);
+      final haveModel = option.engine == VoiceModelEngine.sherpa
+          ? (await modelFile.exists() && await modelFile.length() >= option.minBytes)
+          : await _isInstalled(option);
+      if (!haveModel) {
         if (background) ref.read(whisperBackgroundErrorProvider.notifier).state = null;
         await _downloadWithRetries(
           url: option.url,
           dest: await _fileFor(option),
-          minBytes: _minModelBytes,
-          checkMagic: true,
+          minBytes: option.minBytes,
+          checkMagic: option.engine == VoiceModelEngine.whisper,
           onProgress: (received, total) => _publishProgress(option, received, total, background),
+        );
+      }
+      final tokens = await _tokensFor(option);
+      if (tokens != null && !(await tokens.exists() && await tokens.length() > 1000)) {
+        await _downloadWithRetries(
+          url: option.tokensUrl!,
+          dest: tokens,
+          minBytes: 1000,
+          checkMagic: false,
+          onProgress: (_, __) {},
         );
       }
       ref.read(whisperBackgroundDownloadProvider.notifier).state = null;
@@ -227,7 +289,13 @@ class WhisperModelController extends Notifier<WhisperModelState> {
     final running = _active;
     if (running == null) return;
     _cancelRequested = true;
-    await running;
+    // Closing the open connections makes every pending read fail at once, so the button reacts
+    // immediately instead of waiting for the next network chunk (which can take many seconds on
+    // a slow link).
+    for (final c in _openClients.toList()) {
+      c.close();
+    }
+    await running.timeout(const Duration(seconds: 3), onTimeout: () {});
   }
 
   /// Which models are installed (valid files) and their size in bytes.
@@ -245,9 +313,16 @@ class WhisperModelController extends Notifier<WhisperModelState> {
     if (_active != null && _target == option) await cancelDownload();
     final current = state;
     final wasActive = current is WhisperModelReady && current.files.option == option;
-    if (wasActive) await _releaseNativeModel();
+    if (wasActive && option.engine == VoiceModelEngine.whisper) await _releaseNativeModel();
     final file = await _fileFor(option);
-    for (final path in [file.path, '${file.path}.part', '${file.path}.size']) {
+    final tokens = await _tokensFor(option);
+    for (final path in [
+      file.path,
+      '${file.path}.part',
+      '${file.path}.size',
+      for (var i = 0; i < _segmentCount; i++) '${file.path}.part.seg$i',
+      if (tokens != null) tokens.path,
+    ]) {
       try {
         final f = File(path);
         if (await f.exists()) await f.delete();
@@ -269,12 +344,20 @@ class WhisperModelController extends Notifier<WhisperModelState> {
 
   Future<void> _becomeReady(WhisperModelOption option) async {
     final previous = state;
-    if (previous is WhisperModelReady && previous.files.option != option) await _releaseNativeModel();
+    if (previous is WhisperModelReady && previous.files.option != option && previous.files.option.engine == VoiceModelEngine.whisper) {
+      await _releaseNativeModel();
+    }
     final file = await _fileFor(option);
     final choice = await _choiceFile();
     await choice.writeAsString(option.id);
-    final vadPath = await _ensureVad();
-    state = WhisperModelReady(WhisperModelFiles(option: option, modelPath: file.path, vadPath: vadPath));
+    final isWhisper = option.engine == VoiceModelEngine.whisper;
+    final vadPath = isWhisper ? await _ensureVad() : null;
+    state = WhisperModelReady(WhisperModelFiles(
+      option: option,
+      modelPath: file.path,
+      vadPath: vadPath,
+      tokensPath: (await _tokensFor(option))?.path,
+    ));
   }
 
   Future<WhisperModelOption?> _readChoice() async {
@@ -290,6 +373,12 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   Future<bool> _isInstalled(WhisperModelOption option) async {
     final file = await _fileFor(option);
     if (!await file.exists()) return false;
+    if (option.engine == VoiceModelEngine.sherpa) {
+      final tokens = await _tokensFor(option);
+      final tokensOk = tokens != null && await tokens.exists() && await tokens.length() > 1000;
+      // A missing tokens file only needs that small file again, so the big model is kept.
+      return await file.length() >= option.minBytes && tokensOk;
+    }
     if (await file.length() >= _minModelBytes && await _hasGgmlMagic(file)) return true;
     await file.delete();
     return false;
@@ -362,8 +451,12 @@ class WhisperModelController extends Notifier<WhisperModelState> {
       } on _DownloadCancelled {
         rethrow;
       } catch (_) {
+        if (_cancelRequested) throw const _DownloadCancelled();
         if (attempt == maxRetries) rethrow;
-        await Future<void>.delayed(Duration(seconds: (attempt * 2).clamp(2, 15)));
+        final until = DateTime.now().add(Duration(seconds: (attempt * 2).clamp(2, 15)));
+        while (DateTime.now().isBefore(until) && !_cancelRequested) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
       }
     }
   }
@@ -371,6 +464,108 @@ class WhisperModelController extends Notifier<WhisperModelState> {
   Future<int?> _readSize(File meta) async {
     if (!await meta.exists()) return null;
     return int.tryParse((await meta.readAsString()).trim());
+  }
+
+  /// Downloads [url] as [_segmentCount] parallel byte ranges into `<part>.seg0..N` files (each one
+  /// resumable on its own), then joins them into [part]. Returns `false` — without touching
+  /// anything — when the server does not support ranges or the file is small, so the caller falls
+  /// back to the single-stream path. Throws on network trouble (the retry loop calls it again and
+  /// every segment resumes from the bytes it already has).
+  Future<bool> _downloadSegmented({
+    required Uri url,
+    required File part,
+    required File meta,
+    required void Function(int received, int? total) onProgress,
+  }) async {
+    int? total;
+    final probe = _newClient();
+    try {
+      final request = http.Request('GET', url)..headers[HttpHeaders.rangeHeader] = 'bytes=0-0';
+      final response = await probe.send(request).timeout(_connectTimeout);
+      // Only a 206 body is the single probe byte; any other answer means "no ranges" and the
+      // connection is simply closed (below) instead of downloading the whole file here.
+      if (response.statusCode != 206) return false;
+      await response.stream.drain<void>();
+      total = int.tryParse((response.headers['content-range'] ?? '').split('/').last.trim());
+    } finally {
+      _release(probe);
+    }
+    if (total == null || total < _minSegmentedBytes) return false;
+    final size = total;
+
+    await meta.writeAsString(size.toString());
+    final segLen = (size + _segmentCount - 1) ~/ _segmentCount;
+    final files = [for (var i = 0; i < _segmentCount; i++) File('${part.path}.seg$i')];
+    final starts = [for (var i = 0; i < _segmentCount; i++) i * segLen];
+    final lengths = [
+      for (var i = 0; i < _segmentCount; i++) (starts[i] >= size) ? 0 : ((starts[i] + segLen > size) ? size - starts[i] : segLen),
+    ];
+    final have = List<int>.filled(_segmentCount, 0);
+    for (var i = 0; i < _segmentCount; i++) {
+      if (await files[i].exists()) {
+        var n = await files[i].length();
+        if (n > lengths[i]) {
+          await files[i].delete();
+          n = 0;
+        }
+        have[i] = n;
+      }
+    }
+    void report() => onProgress(have.fold<int>(0, (a, b) => a + b), size);
+    report();
+
+    Future<void> fetch(int i) async {
+      if (have[i] >= lengths[i]) return;
+      final client = _newClient();
+      try {
+        final first = starts[i] + have[i];
+        final last = starts[i] + lengths[i] - 1;
+        final request = http.Request('GET', url)..headers[HttpHeaders.rangeHeader] = 'bytes=$first-$last';
+        final response = await client.send(request).timeout(_connectTimeout);
+        if (response.statusCode != 206) {
+          throw HttpException('Server ignored the byte range (status ${response.statusCode})');
+        }
+        final sink = files[i].openWrite(mode: FileMode.append);
+        try {
+          final timed = response.stream.timeout(
+            _stallTimeout,
+            onTimeout: (s) => s.addError(TimeoutException('Download stalled — no data for 30s')),
+          );
+          await for (final chunk in timed) {
+            if (_cancelRequested) throw const _DownloadCancelled();
+            sink.add(chunk);
+            have[i] += chunk.length;
+            report();
+          }
+        } finally {
+          await sink.flush();
+          await sink.close();
+        }
+      } finally {
+        _release(client);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < _segmentCount; i++) fetch(i)]);
+    if (_cancelRequested) throw const _DownloadCancelled();
+    for (var i = 0; i < _segmentCount; i++) {
+      if (have[i] != lengths[i]) throw HttpException('Segment $i ended early (${have[i]} of ${lengths[i]} bytes)');
+    }
+
+    // Join the pieces in order into the single file the rest of the code expects.
+    if (await part.exists()) await part.delete();
+    final out = part.openWrite();
+    try {
+      for (final f in files) {
+        await out.addStream(f.openRead());
+      }
+    } finally {
+      await out.close();
+    }
+    for (final f in files) {
+      if (await f.exists()) await f.delete();
+    }
+    return true;
   }
 
   /// One download attempt. Resumes from the `.part` file with an HTTP Range request. Connecting is
@@ -388,47 +583,53 @@ class WhisperModelController extends Notifier<WhisperModelState> {
     final already = await part.exists() ? await part.length() : 0;
     onProgress(already, await _readSize(meta));
 
-    final client = http.Client();
-    try {
-      final request = http.Request('GET', url);
-      if (already > 0) request.headers[HttpHeaders.rangeHeader] = 'bytes=$already-';
-      final response = await client.send(request).timeout(_connectTimeout);
-
-      if (response.statusCode == 416) {
-        // The partial file does not fit the server's file (changed or damaged) — start over.
-        await part.delete();
-        throw HttpException('Server rejected the resume range for ${dest.uri.pathSegments.last}');
-      }
-      if (response.statusCode != 200 && response.statusCode != 206) {
-        throw HttpException('Unexpected status ${response.statusCode} downloading ${dest.uri.pathSegments.last}');
-      }
-      final resumed = response.statusCode == 206;
-      final startOffset = resumed ? already : 0;
-      if (!resumed && already > 0) await part.delete();
-
-      final reported = response.contentLength;
-      final total = reported == null ? null : reported + startOffset;
-      if (total != null) await meta.writeAsString(total.toString());
-
-      final sink = part.openWrite(mode: startOffset > 0 ? FileMode.append : FileMode.write);
-      var received = startOffset;
+    // Preferred: parallel ranges (new download, or one already started that way). A partial
+    // single-stream file keeps being resumed the old way.
+    final segmented = (already == 0) && await _downloadSegmented(url: url, part: part, meta: meta, onProgress: onProgress);
+    if (!segmented) {
+      final client = _newClient();
       try {
-        final timed = response.stream.timeout(
-          _stallTimeout,
-          onTimeout: (s) => s.addError(TimeoutException('Download stalled — no data for 30s')),
-        );
-        await for (final chunk in timed) {
-          if (_cancelRequested) throw const _DownloadCancelled();
-          sink.add(chunk);
-          received += chunk.length;
-          onProgress(received, total);
+        final request = http.Request('GET', url);
+        if (already > 0) request.headers[HttpHeaders.rangeHeader] = 'bytes=$already-';
+        final response = await client.send(request).timeout(_connectTimeout);
+
+        if (response.statusCode == 416) {
+          // The partial file does not fit the server's file (changed or damaged) — start over.
+          await part.delete();
+          throw HttpException('Server rejected the resume range for ${dest.uri.pathSegments.last}');
+        }
+        if (response.statusCode != 200 && response.statusCode != 206) {
+          throw HttpException('Unexpected status ${response.statusCode} downloading ${dest.uri.pathSegments.last}');
+        }
+        final resumed = response.statusCode == 206;
+        final startOffset = resumed ? already : 0;
+        if (!resumed && already > 0) await part.delete();
+
+        final reported = response.contentLength;
+        final total = reported == null ? null : reported + startOffset;
+        if (total != null) await meta.writeAsString(total.toString());
+
+        final sink = part.openWrite(mode: startOffset > 0 ? FileMode.append : FileMode.write);
+        var received = startOffset;
+        try {
+          final timed = response.stream.timeout(
+            _stallTimeout,
+            onTimeout: (s) => s.addError(TimeoutException('Download stalled — no data for 30s')),
+          );
+          await for (final chunk in timed) {
+            if (_cancelRequested) throw const _DownloadCancelled();
+            sink.add(chunk);
+            received += chunk.length;
+            onProgress(received, total);
+          }
+        } finally {
+          await sink.flush();
+          await sink.close();
         }
       } finally {
-        await sink.flush();
-        await sink.close();
+        _release(client);
       }
-    } finally {
-      client.close();
+
     }
 
     final expected = await _readSize(meta);
