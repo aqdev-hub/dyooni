@@ -4,13 +4,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/currencies.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shell_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/voice_palette.dart';
 import '../../../data/models/account.dart';
+import '../../../data/models/currency_type.dart';
+import '../../../logic/currencies/currencies_provider.dart';
 import '../../../data/models/general_settings.dart';
 import '../../../logic/accounts/accounts_provider.dart';
 import '../../../logic/settings/direction_labels.dart';
@@ -111,7 +112,8 @@ class VoiceCommandSheet extends ConsumerWidget {
         icon: const _AssetIcon(asset: 'assets/icons/voice_brain.png', fallback: Icons.psychology_rounded, size: 135),
         title: l10n.voiceProcessing,
         subtitle: l10n.voiceProcessingSubtitle,
-        step: state.processingStep,
+        // A one-field follow-up has no three-stage pipeline, so no step list is shown for it.
+        step: state.clarifyingField == null ? state.processingStep : null,
       );
     } else if (status == VoiceStatus.saving) {
       content = _ThinkingView(
@@ -1245,33 +1247,49 @@ class _StepRow extends StatelessWidget {
     final palette = context.voicePalette;
     final Widget indicator = switch (state) {
       _StepState.done => Container(
+          key: const ValueKey('done'),
           width: 27,
           height: 27,
           decoration: BoxDecoration(shape: BoxShape.circle, color: palette.success),
           child: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
         ),
       _StepState.active => SizedBox(
+          key: const ValueKey('active'),
           width: 27,
           height: 27,
           child: CircularProgressIndicator(strokeWidth: 4, color: palette.textPrimary, backgroundColor: palette.tipBorder),
         ),
       _StepState.pending => Container(
+          key: const ValueKey('pending'),
           width: 27,
           height: 27,
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: palette.tipBorder, width: 3)),
         ),
     };
-    return Container(
+    // Each circle changes with a short pop, and a row that has not started yet is dimmed — so the
+    // work is seen moving down the list: spinner → check, then the next row wakes up.
+    final animatedIndicator = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutBack,
+      transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: FadeTransition(opacity: animation, child: child)),
+      child: indicator,
+    );
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 260),
+      opacity: state == _StepState.pending ? 0.55 : 1,
+      child: AnimatedContainer(
+      duration: const Duration(milliseconds: 260),
       height: 50,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: palette.card,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: state == _StepState.active ? palette.goldSoft : Colors.transparent, width: 1.4),
         boxShadow: [BoxShadow(color: palette.cardShadow, blurRadius: 10, offset: const Offset(0, 3))],
       ),
       child: Row(
         children: [
-          indicator,
+          animatedIndicator,
           const SizedBox(width: 14),
           Expanded(
             child: Text(
@@ -1280,6 +1298,7 @@ class _StepRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -1473,7 +1492,7 @@ String _groupThousands(double amount) {
   return parts.length > 1 ? '$grouped.${parts[1]}' : grouped;
 }
 
-class _ConfirmationView extends StatelessWidget {
+class _ConfirmationView extends ConsumerWidget {
   const _ConfirmationView({required this.state, required this.controller, required this.creditLabel, required this.debitLabel});
   final VoiceState state;
   final VoiceController controller;
@@ -1481,7 +1500,7 @@ class _ConfirmationView extends StatelessWidget {
   final String debitLabel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final palette = context.voicePalette;
     final draft = state.draft!;
@@ -1491,7 +1510,10 @@ class _ConfirmationView extends StatelessWidget {
     final isListening = state.status == VoiceStatus.confirmationListening;
     final matched = state.account;
     final accountName = matched?.name ?? draft.accountName!;
-    final currency = currencies.firstWhere((c) => c.code == draft.currency, orElse: () => currencies.first).label(l10n);
+    // The person's OWN currency list (drawer → العملات), not the old fixed code table: that table
+    // knows neither «أجنبي» nor any currency the person added, so such a currency used to fall back
+    // to its first entry and the confirmation read «محلي» although the right one was understood.
+    final currency = currencyNameOf(ref.watch(currencyTypesProvider), draft.currency);
     final date = '${draft.date.year}-${draft.date.month.toString().padLeft(2, '0')}-${draft.date.day.toString().padLeft(2, '0')}';
     final statusLine = isListening
         ? l10n.voiceConfirmationListening

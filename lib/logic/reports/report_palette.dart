@@ -10,5 +10,8 @@ class ReportPalette {
   static const totalFill = PdfColor.fromInt(0xFFFFE08A); // total rows
   static const subtleFill = PdfColor.fromInt(0xFFD5DDF2); // carry-over lines
   static const zebraFill = PdfColor.fromInt(0xFFEAF0FF); // every second line
+  static const gold = PdfColor.fromInt(0xFFC9992F); // frames and rules
+  static const goldLight = PdfColor.fromInt(0xFFF3D98B); // light text on navy
+  static const stripFill = PdfColor.fromInt(0xFFFFF7DE); // info strip / notes box
   static const border = PdfColor.fromInt(0xFF8FA3D1);
 }

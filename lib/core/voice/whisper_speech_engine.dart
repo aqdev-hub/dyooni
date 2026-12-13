@@ -437,8 +437,22 @@ class WhisperSpeechEngine implements SpeechEngine {
     final started = DateTime.now();
     String raw;
     if (files.option.engine == VoiceModelEngine.sherpa) {
+      if (!_vad.speechStarted) {
+        // Reported: a recording with no detected speech (peakRms 0.03) came back as the single
+        // letter «ا», which the dialogue then treated as an answer. Room noise is not speech.
+        VoiceLog.d('local', 'fastconformer skipped: no speech detected (peakRms=${_vad.peakRms.toStringAsFixed(3)})');
+        return '';
+      }
       raw = await _decodeSherpa(audioPath, files).timeout(_decodeTimeout);
-      final text = cleanTranscript(raw);
+      var text = cleanTranscript(raw);
+      if (text.length <= 1) {
+        // Short answers («احفظ», «نعم») sometimes decode to nothing or to one stray letter. One
+        // more attempt with a longer silent margin and the voice lifted close to full scale.
+        final retry = cleanTranscript(await _decodeSherpa(audioPath, files, retry: true).timeout(_decodeTimeout));
+        VoiceLog.d('local', 'fastconformer retry: "${raw.trim()}" -> "$retry"');
+        text = retry.length > text.length ? retry : text;
+        if (text.length <= 1) text = ''; // a lone letter is never a valid answer
+      }
       VoiceLog.d('local', 'fastconformer text: "${raw.trim()}" -> "$text"');
       VoiceLog.d('local',
         'fastconformer: audio=${audioMs}ms decode=${DateTime.now().difference(started).inMilliseconds}ms '
@@ -470,24 +484,24 @@ class WhisperSpeechEngine implements SpeechEngine {
 
   /// Reads the recording we wrote ourselves (44-byte header + 16-bit mono PCM) into float samples
   /// and decodes it with FastConformer. No conversion step and no temporary copy is needed.
-  Future<String> _decodeSherpa(String audioPath, WhisperModelFiles files) async {
+  Future<String> _decodeSherpa(String audioPath, WhisperModelFiles files, {bool retry = false}) async {
     final tokens = files.tokensPath;
     if (tokens == null) throw StateError('The FastConformer vocabulary file is missing.');
     await _fast.ensureLoaded(modelPath: files.modelPath, tokensPath: tokens);
     final bytes = await File(audioPath).readAsBytes();
     const headerBytes = 44;
     if (bytes.length <= headerBytes) return '';
-    return _fast.decode(_samplesFromPcm(Uint8List.sublistView(bytes, headerBytes)), sampleRate: sampleRate);
+    return _fast.decode(_samplesFromPcm(Uint8List.sublistView(bytes, headerBytes), strong: retry), sampleRate: sampleRate);
   }
 
   /// PCM16 little-endian mono → float samples ready for FastConformer, with the decode-only
   /// treatment: half a second of silence on both sides (CTC models drop the first/last word when
   /// speech touches the very edge of the clip) and a capped lift of quiet audio (a weak microphone
   /// path makes short number words vanish). The saved WAV is never changed.
-  Float32List _samplesFromPcm(Uint8List pcm) {
+  Float32List _samplesFromPcm(Uint8List pcm, {bool strong = false}) {
     final data = ByteData.sublistView(pcm);
     final count = pcm.length ~/ 2;
-    final pad = sampleRate ~/ 2;
+    final pad = strong ? sampleRate : sampleRate ~/ 2;
     final samples = Float32List(count + pad * 2);
     var peak = 0.0;
     for (var i = 0; i < count; i++) {
@@ -496,8 +510,8 @@ class WhisperSpeechEngine implements SpeechEngine {
       final a = v < 0 ? -v : v;
       if (a > peak) peak = a;
     }
-    if (peak > 0.0005 && peak < 0.3) {
-      final gain = (0.5 / peak).clamp(1.0, 6.0).toDouble();
+    if (peak > 0.0005 && (strong || peak < 0.3)) {
+      final gain = ((strong ? 0.9 : 0.5) / peak).clamp(1.0, strong ? 10.0 : 6.0).toDouble();
       if (gain > 1.01) {
         for (var i = pad; i < pad + count; i++) {
           samples[i] = (samples[i] * gain).clamp(-1.0, 1.0).toDouble();

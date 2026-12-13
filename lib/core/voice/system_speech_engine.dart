@@ -448,12 +448,31 @@ class SystemSpeechEngine implements SpeechEngine {
   Future<String> _arabicLocaleId() async {
     final cached = _localeId;
     if (cached != null) return cached;
-    final sw = Stopwatch()..start();
-    final found = await _lookupArabicLocale();
-    _localeId = found;
-    VoiceLog.d('system', 'locale resolved: $found in ${sw.elapsedMilliseconds}ms');
-    return found;
+    // Reported: on this phone `locales()` took 17–18 seconds, so every first start exceeded the
+    // dialogue's 6-second limit, was released and retried (overlapping the first one, which then
+    // ended in `error_client`). The lookup now runs ONCE in the background; this call waits for it
+    // only briefly and otherwise listens with a generic Arabic locale. The answer is cached for the
+    // next start.
+    final lookup = _localeLookup ??= () async {
+      final sw = Stopwatch()..start();
+      final found = await _lookupArabicLocale();
+      _localeId = found;
+      VoiceLog.d('system', 'locale resolved: $found in ${sw.elapsedMilliseconds}ms');
+      return found;
+    }();
+    try {
+      return await lookup.timeout(const Duration(milliseconds: 1200));
+    } on TimeoutException {
+      VoiceLog.d('system', 'locale lookup is slow - using $_fallbackLocale for now');
+      return _fallbackLocale;
+    } catch (_) {
+      _localeLookup = null;
+      return _fallbackLocale;
+    }
   }
+
+  static const _fallbackLocale = 'ar_SA';
+  Future<String>? _localeLookup;
 
   Future<String> _lookupArabicLocale() async {
     final locales = await _speech.locales();

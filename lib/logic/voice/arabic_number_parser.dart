@@ -329,6 +329,17 @@ class ArabicNumberParser {
     var lastUnit = 0.0;
     double? lastMultiplier;
     var uncertain = false;
+    // A bare «ألف/مليون» that sits right after ONE unreadable word which itself follows a number
+    // ("خمسة ورشرين الف"): the unreadable word is a garbled number («وعشرين»), so reading just
+    // «ألف» would silently save 1,000 instead of 5,020 or 25,000. Ask instead.
+    final c0 = chosen.$1;
+    if (c0 == chosen.$2 &&
+        toks[c0].kind == _Kind.multiplier &&
+        c0 >= 2 &&
+        toks[c0 - 1].kind == _Kind.other &&
+        toks[c0 - 2].kind == _Kind.value) {
+      uncertain = true;
+    }
     for (var k = chosen.$1; k <= chosen.$2; k++) {
       final t = toks[k];
       switch (t.kind) {

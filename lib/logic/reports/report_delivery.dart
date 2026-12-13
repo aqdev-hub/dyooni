@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -77,12 +79,46 @@ Future<void> deliverTabularReport(
         report: report,
         signatureLabel: l10n.reportSignatureLabel,
         stampLabel: l10n.reportStampLabel,
+        languageCode: l10n.localeName,
       );
-  if (mode == TabularDelivery.printPdf) {
-    await Printing.layoutPdf(onLayout: (_) async => bytes, name: '$name.pdf');
-  } else {
-    await Printing.sharePdf(bytes: bytes, filename: '$name.pdf');
+  await deliverPdfBytes(bytes, name, print: mode == TabularDelivery.printPdf);
+}
+
+/// A file name every Android app can open from a share/content URI: ASCII letters, digits, `-`
+/// and `_` only. Arabic names (the account's name, the report title) made some receivers — share
+/// sheet previews, cloud-drive and viewer apps — answer "الملف غير قابل للمعاينة", while WhatsApp,
+/// which copies the bytes under its own name, still opened the very same PDF. The readable title
+/// goes into the share *subject* instead.
+String safePdfFileName() {
+  final n = DateTime.now();
+  String two(int v) => v.toString().padLeft(2, '0');
+  return 'Dyooni-report-${n.year}${two(n.month)}${two(n.day)}-${two(n.hour)}${two(n.minute)}${two(n.second)}.pdf';
+}
+
+/// The one place a finished PDF leaves the app. [title] is only the human-readable name (share
+/// subject / print job); the file itself always gets [safePdfFileName].
+///
+/// Sharing writes the bytes to a real `.pdf` file with an explicit `application/pdf` MIME type
+/// (flushed to disk before the share sheet opens) instead of relying on the printing plugin's
+/// own temp file. Printing falls back to sharing if the system print dialog cannot be opened.
+Future<void> deliverPdfBytes(Uint8List bytes, String title, {required bool print}) async {
+  if (bytes.length < 5 || String.fromCharCodes(bytes.sublist(0, 5)) != '%PDF-') {
+    throw const FormatException('invalid pdf bytes');
   }
+  if (print) {
+    try {
+      await Printing.layoutPdf(onLayout: (_) async => bytes, name: safePdfFileName(), format: PdfPageFormat.a4, dynamicLayout: false);
+      return;
+    } catch (_) {
+      // Fall through to the share sheet below.
+    }
+  }
+  final dir = await getTemporaryDirectory();
+  final file = File('${dir.path}/${safePdfFileName()}');
+  await file.writeAsBytes(bytes, flush: true);
+  await SharePlus.instance.share(
+    ShareParams(files: [XFile(file.path, mimeType: 'application/pdf')], subject: title),
+  );
 }
 
 /// "تصدير جميع البيانات": every account and every entry in one Excel file, handed to the share

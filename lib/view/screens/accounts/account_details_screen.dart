@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/l10n/generated/app_localizations.dart';
@@ -356,6 +355,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
           rows: rows,
           attachmentsHeader: l10n.attachmentsLabel,
           voiceLabel: l10n.attachmentTypeVoice,
+          accountName: account.name,
+          currencyName: currencyNameOf(ref.read(currencyTypesProvider), ref.read(effectiveCurrencyIdProvider)),
+          languageCode: l10n.localeName,
         );
   }
 
@@ -423,7 +425,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     try {
       final rows = _buildStatementRows(transactions, range, sort);
       final bytes = await _generateStatementPdf(ref, l10n, rows);
-      await Printing.layoutPdf(onLayout: (_) async => bytes, name: '${account.name}.pdf');
+      await deliverPdfBytes(bytes, account.name, print: true);
     } catch (_) {
       if (context.mounted) AppSnackBar.showError(context, l10n.exportFailedMessage);
     }
@@ -470,7 +472,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       final rows = _buildStatementRows(transactions, range, sort);
       if (format == ReportShareFormat.pdf) {
         final bytes = await _generateStatementPdf(ref, l10n, rows);
-        await Printing.sharePdf(bytes: bytes, filename: '${account.name}.pdf');
+        await deliverPdfBytes(bytes, account.name, print: false);
       } else {
         final bytes = _generateStatementXlsx(ref, l10n, rows);
         final dir = await getTemporaryDirectory();

@@ -1006,7 +1006,12 @@ class VoiceController extends StateNotifier<VoiceState> {
       return;
     }
 
+    // The three steps shown on screen are the real stages, each held long enough to be SEEN:
+    // 0 = the engine turning speech into text (already done by now), 1 = extracting name/amount/
+    // currency/direction, 2 = matching the account and validating. Without the short holds the
+    // whole parse finished within one frame and only the first circle ever animated.
     state = state.copyWith(processingStep: 1);
+    final extractStarted = DateTime.now();
     var draft = _parse(effectiveTranscript);
     VoiceLog.d(
       'dialogue',
@@ -1020,10 +1025,27 @@ class VoiceController extends StateNotifier<VoiceState> {
       // Ask for the amount instead of saving a guess.
       draft = draft.withUncertainAmount();
     }
+    await _holdStep(extractStarted);
+    if (session != _session || state.status != VoiceStatus.processing) {
+      await _deleteRecording(recordingPath);
+      return;
+    }
     state = state.copyWith(processingStep: 2);
+    final validateStarted = DateTime.now();
     _nameDecided = false;
     _lastEditedField = null;
     final account = _matchAccount(draft.accountName, effectiveTranscript);
+    await _holdStep(validateStarted);
+    if (session != _session || state.status != VoiceStatus.processing) {
+      await _deleteRecording(recordingPath);
+      return;
+    }
+    state = state.copyWith(processingStep: 3); // all three done → every circle shows its check
+    await Future<void>.delayed(const Duration(milliseconds: 380));
+    if (session != _session || state.status != VoiceStatus.processing) {
+      await _deleteRecording(recordingPath);
+      return;
+    }
     state = state.copyWith(
       transcript: effectiveTranscript,
       draft: draft,
@@ -1033,6 +1055,14 @@ class VoiceController extends StateNotifier<VoiceState> {
     );
     await _advanceAfterParsing(draft: draft, account: account);
   }
+
+  /// Keeps a progress step on screen for at least [_minStepVisible] (counted from [started]).
+  Future<void> _holdStep(DateTime started) async {
+    final remaining = _minStepVisible - DateTime.now().difference(started);
+    if (remaining > Duration.zero) await Future<void>.delayed(remaining);
+  }
+
+  static const _minStepVisible = Duration(milliseconds: 650);
 
   /// A follow-up answer to ONE specific clarification question finished — merge just that field
   /// into the EXISTING draft (never re-parse the whole thing from scratch, which would throw

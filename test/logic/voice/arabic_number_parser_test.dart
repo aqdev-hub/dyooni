@@ -137,6 +137,18 @@ void main() {
       expect(draft.amountUncertain, isTrue);
     });
 
+    test('a garbled number word between a number and ألف is uncertain, never a silent 1000', () {
+      // Real log: whisper heard «خمسة وعشرين ألف» as «خمسة ورشرين الف» and 1000 was saved.
+      final draft = parser.parse('عبد القدوس محمد عليه خمسة ورشرين الف ريال سعودية');
+
+      expect(draft.amount, isNull);
+      expect(draft.amountUncertain, isTrue);
+    });
+
+    test('a clean «خمسة وعشرين ألف» still reads 25000', () {
+      expect(parser.parseAmount('عبد القدوس محمد عليه خمسة وعشرين ألف ريال').value, 25000);
+    });
+
     test('an ordinary "إلا" away from numbers is left alone', () {
       final draft = parser.parse('أحمد علي عليه ألف ريال إلا شيئا');
 
