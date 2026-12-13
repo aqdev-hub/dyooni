@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dyooni/core/constants/feature_flags.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -45,14 +46,15 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  testWidgets('shows the login form and both social buttons (Google + Facebook)', (tester) async {
+  testWidgets('shows the login form and the enabled social buttons', (tester) async {
     await tester.pumpWidget(_wrap(repository, prefs));
     await tester.pumpAndSettle();
 
     final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
     expect(find.text(l10n.loginWelcomeTitle), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
-    expect(find.text('Facebook'), findsOneWidget);
+    // The Facebook button is behind FeatureFlags.facebookLoginEnabled (off until Meta approves).
+    expect(find.text('Facebook'), FeatureFlags.facebookLoginEnabled ? findsOneWidget : findsNothing);
   });
 
   testWidgets('shows validation errors when submitting an empty form', (tester) async {
