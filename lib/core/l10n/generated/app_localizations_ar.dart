@@ -64,6 +64,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forgotPassword => 'نسيت كلمة المرور؟';
 
   @override
+  String get guestReminderTitle => 'احمِ بياناتك بحساب';
+
+  @override
+  String get guestReminderBody => 'أنت تستخدم ديوني بدون حساب، لذلك تبقى بياناتك على هذا الجهاز فقط. سجّل الدخول أو أنشئ حسابًا لتحصل على النسخ الاحتياطي والتخزين السحابي واسترجاع بياناتك إذا فقدت الجهاز أو غيّرته.';
+
+  @override
+  String get guestReminderSignIn => 'تسجيل الدخول / إنشاء حساب';
+
+  @override
+  String get guestReminderLater => 'لاحقًا';
+
+  @override
+  String get guestFeatureNeedsAccount => 'هذه الميزة تحتاج إلى تسجيل الدخول أولًا.';
+
+  @override
   String get loginButton => 'تسجيل الدخول';
 
   @override
@@ -772,6 +787,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reportTypeMonthlyStatement => 'تقرير كشف حساب شهري';
+
+  @override
+  String get reportTypeStatementAllCurrencies => 'تقرير كشف حساب شامل لكل العملات';
 
   @override
   String get reportShowSortOptions => 'إظهار خيارات ترتيب التقرير';

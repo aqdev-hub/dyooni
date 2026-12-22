@@ -200,6 +200,36 @@ abstract class AppLocalizations {
   /// **'نسيت كلمة المرور؟'**
   String get forgotPassword;
 
+  /// No description provided for @guestReminderTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'احمِ بياناتك بحساب'**
+  String get guestReminderTitle;
+
+  /// No description provided for @guestReminderBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت تستخدم ديوني بدون حساب، لذلك تبقى بياناتك على هذا الجهاز فقط. سجّل الدخول أو أنشئ حسابًا لتحصل على النسخ الاحتياطي والتخزين السحابي واسترجاع بياناتك إذا فقدت الجهاز أو غيّرته.'**
+  String get guestReminderBody;
+
+  /// No description provided for @guestReminderSignIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الدخول / إنشاء حساب'**
+  String get guestReminderSignIn;
+
+  /// No description provided for @guestReminderLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'لاحقًا'**
+  String get guestReminderLater;
+
+  /// No description provided for @guestFeatureNeedsAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الميزة تحتاج إلى تسجيل الدخول أولًا.'**
+  String get guestFeatureNeedsAccount;
+
   /// No description provided for @loginButton.
   ///
   /// In ar, this message translates to:
@@ -1579,6 +1609,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تقرير كشف حساب شهري'**
   String get reportTypeMonthlyStatement;
+
+  /// No description provided for @reportTypeStatementAllCurrencies.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقرير كشف حساب شامل لكل العملات'**
+  String get reportTypeStatementAllCurrencies;
 
   /// No description provided for @reportShowSortOptions.
   ///

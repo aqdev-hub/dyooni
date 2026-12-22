@@ -14,6 +14,7 @@ import '../../../core/utils/web_launcher.dart';
 import '../../../logic/settings/locale_provider.dart';
 import '../../../logic/auth/auth_provider.dart';
 import '../../../logic/reports/report_delivery.dart';
+import '../auth/guest_reminder.dart';
 import '../shared/app_logo.dart';
 import '../shared/app_popup.dart';
 import 'rate_app_sheet.dart';
@@ -105,7 +106,7 @@ class AppDrawer extends ConsumerWidget {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).clearSnackBars();
-      context.go('/login');
+      context.go('/home');
     }
   }
 
@@ -114,6 +115,11 @@ class AppDrawer extends ConsumerWidget {
   Future<void> _open(BuildContext context, WidgetRef ref, AppLocalizations l10n, String? route) async {
     if (route == null) {
       _showComingSoon(context, l10n);
+      return;
+    }
+    // These two only make sense with an account (profile data, Google Drive backup).
+    if ((route == '/profile' || route == '/drive-backup') && !ref.read(isSignedInProvider)) {
+      await showGuestSignInPrompt(context, body: l10n.guestFeatureNeedsAccount);
       return;
     }
     if (route == _shareAppMarker) {
@@ -240,11 +246,18 @@ class AppDrawer extends ConsumerWidget {
               ),
             ),
             Divider(color: shell.border, height: 1),
-            ListTile(
-              leading: const Icon(Icons.logout_rounded, color: AppColors.debit, size: 20),
-              title: Text(l10n.drawerLogout, style: AppTextStyles.bodySecondary(context).copyWith(color: AppColors.debit, fontWeight: FontWeight.w600)),
-              onTap: () => _confirmLogout(context, ref, l10n),
-            ),
+            if (ref.watch(isSignedInProvider))
+              ListTile(
+                leading: const Icon(Icons.logout_rounded, color: AppColors.debit, size: 20),
+                title: Text(l10n.drawerLogout, style: AppTextStyles.bodySecondary(context).copyWith(color: AppColors.debit, fontWeight: FontWeight.w600)),
+                onTap: () => _confirmLogout(context, ref, l10n),
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.login_rounded, color: AppColors.gold, size: 20),
+                title: Text(l10n.loginButton, style: AppTextStyles.bodySecondary(context).copyWith(color: AppColors.gold, fontWeight: FontWeight.w600)),
+                onTap: () => context.push('/login'),
+              ),
             const SizedBox(height: 8),
           ],
         ),

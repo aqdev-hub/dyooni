@@ -225,4 +225,36 @@ void main() {
       expect(kept.map((t) => t.id), ['1', '2', '3']);
     });
   });
+
+  group('accountAllCurrencies', () {
+    final own = transactions.where((t) => t.accountId == 'a').toList();
+
+    test('a summary table, then one ledger per currency — currencies are never mixed', () {
+      final report = ReportBuilders.accountAllCurrencies(title: 'كشف', transactions: own, labels: labels);
+      expect(report.tables.length, 3); // summary + YER + USD
+      final summary = report.tables.first;
+      expect(summary.lines.length, 2);
+      final yer = summary.lines.firstWhere((l) => l.cells.first == 'YER');
+      expect(yer.cells.sublist(1), ['3', '1,500', '300', '1,200 له']);
+      final usd = summary.lines.firstWhere((l) => l.cells.first == 'USD');
+      expect(usd.cells.sublist(1), ['1', '50', '0', '50 له']);
+    });
+
+    test('each ledger has a running balance and ends with its own total line', () {
+      final report = ReportBuilders.accountAllCurrencies(title: 'كشف', transactions: own, labels: labels);
+      final yerTable = report.tables.firstWhere((t) => t.heading == 'YER');
+      expect(yerTable.lines.map((l) => l.cells.last).toList(), ['1,000 له', '700 له', '1,200 له', '1,200 له']);
+      expect(yerTable.lines.last.style, ReportLineStyle.total);
+    });
+
+    test('no entries in the range gives an empty report', () {
+      final report = ReportBuilders.accountAllCurrencies(
+        title: 'كشف',
+        transactions: own,
+        labels: labels,
+        from: DateTime(2030, 1, 1),
+      );
+      expect(report.isEmpty, isTrue);
+    });
+  });
 }

@@ -25,12 +25,8 @@ import 'tabular_report.dart';
 /// `flutter analyze` reports type errors in this file** — I'll pin a different version or adjust
 /// the API calls the moment I know which one actually installed.
 ///
-/// KNOWN SIMPLIFICATION, stated plainly: the worksheet's own column order is left-to-right
-/// (Excel's native default) even though the report content is Arabic — a genuine right-to-left
-/// SHEET VIEW is a separate, less certain API in this package that I chose not to guess at on
-/// top of the base package-version risk above. The Arabic TEXT inside each cell still renders
-/// correctly either way; only the visual column order (leftmost = first column here, versus
-/// rightmost = first column in the PDF export) differs from the PDF version.
+/// The sheet is right-to-left (first column on the right, like the PDF). Amounts are real numbers
+/// with a thousands format; dates and "له/عليه" balances stay text.
 class XlsxReportService {
   static const _titleFill = '#021534'; // brand navy — matches AppColors.backgroundTop
   static const _titleFont = '#F0C24B'; // vivid brand gold (AppColors.gold, brighter for contrast on navy)
@@ -69,8 +65,7 @@ class XlsxReportService {
     Map<String, String> categoryNames = const {},
   }) {
     final workbook = Excel.createExcel();
-    final sheet = workbook['Report'];
-    workbook.delete('Sheet1');
+    final sheet = _openSheet(workbook, 'Report');
 
     const columnCount = 5;
     _writeTitleRow(sheet, reportTitle, columnCount);
@@ -115,8 +110,7 @@ class XlsxReportService {
     String voiceLabel = 'تسجيل صوتي',
   }) {
     final workbook = Excel.createExcel();
-    final sheet = workbook['Statement'];
-    workbook.delete('Sheet1');
+    final sheet = _openSheet(workbook, 'Statement');
 
     // Excel can't hold the audio, and an embedded photo can't be read at cell size, so the
     // "المرفقات" column says WHAT is attached ("صورة" / "تسجيل صوتي"). It exists only when some
@@ -179,8 +173,7 @@ class XlsxReportService {
   /// A blank row separates tables. [sheetName] must be a valid Excel sheet name (≤31 chars).
   Uint8List buildTabular({required TabularReport report, String sheetName = 'Report'}) {
     final workbook = Excel.createExcel();
-    final sheet = workbook[sheetName];
-    workbook.delete('Sheet1');
+    final sheet = _openSheet(workbook, sheetName);
 
     final columnCount = report.tables.fold<int>(1, (m, t) => t.headers.length > m ? t.headers.length : m);
     _writeTitleRow(sheet, report.title, columnCount);
@@ -207,6 +200,7 @@ class XlsxReportService {
           leftBorder: _gridBorder,
           rightBorder: _gridBorder,
         );
+        sheet.setRowHeight(rowIndex, 24);
         rowIndex++;
       }
       _writeHeaderRow(sheet, rowIndex, table.headers);
@@ -236,6 +230,40 @@ class XlsxReportService {
     }
     _writeColumnWidths(sheet, widths);
     return _encode(workbook);
+  }
+
+  /// The workbook's one sheet. The default "Sheet1" is RENAMED (deleting it left an empty extra
+  /// sheet in the files), and the sheet is right-to-left like the Arabic content.
+  Sheet _openSheet(Excel workbook, String name) {
+    workbook.rename('Sheet1', name);
+    final sheet = workbook[name];
+    sheet.isRTL = true;
+    return sheet;
+  }
+
+  /// "1,080" / "5000" / "12.5" → a real number (so Excel can sum and sort it); anything else
+  /// (dates, "1,080 عليه", names, phone numbers with a leading zero) stays text.
+  static num? _parseNumber(String text) {
+    final t = text.trim();
+    if (!RegExp(r'^\d{1,3}(,\d{3})+(\.\d+)?$|^\d+(\.\d+)?$').hasMatch(t)) return null;
+    if (t.length > 1 && t.startsWith('0') && !t.startsWith('0.')) return null;
+    final cleaned = t.replaceAll(',', '');
+    return cleaned.contains('.') ? double.tryParse(cleaned) : int.tryParse(cleaned);
+  }
+
+  /// Writes [text] as a number cell when it is one; returns the matching number format.
+  NumFormat _setCellValue(Data cell, String text) {
+    final n = _parseNumber(text);
+    if (n == null) {
+      cell.value = TextCellValue(text);
+      return NumFormat.standard_0;
+    }
+    if (n is int) {
+      cell.value = IntCellValue(n);
+      return NumFormat.standard_3; // #,##0
+    }
+    cell.value = DoubleCellValue(n.toDouble());
+    return NumFormat.standard_4; // #,##0.00
   }
 
   Uint8List _encode(Excel workbook) {
@@ -271,11 +299,11 @@ class XlsxReportService {
       leftBorder: _gridBorder,
       rightBorder: _gridBorder,
     );
-    sheet.setRowHeight(0, 26);
+    sheet.setRowHeight(0, 32);
   }
 
   void _writeHeaderRow(Sheet sheet, int rowIndex, List<String> headers) {
-    sheet.setRowHeight(rowIndex, 20);
+    sheet.setRowHeight(rowIndex, 24);
     for (var col = 0; col < headers.length; col++) {
       final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: rowIndex));
       cell.value = TextCellValue(headers[col]);
@@ -294,12 +322,15 @@ class XlsxReportService {
   }
 
   void _writeDataRow(Sheet sheet, int rowIndex, List<String> values, {required String fillHex}) {
+    sheet.setRowHeight(rowIndex, 21);
     for (var col = 0; col < values.length; col++) {
       final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: rowIndex));
-      cell.value = TextCellValue(values[col]);
+      final format = _setCellValue(cell, values[col]);
       cell.cellStyle = CellStyle(
         backgroundColorHex: ExcelColor.fromHexString(fillHex),
         fontColorHex: ExcelColor.fromHexString(_bodyFont),
+        numberFormat: format,
+        textWrapping: TextWrapping.WrapText,
         horizontalAlign: HorizontalAlign.Center,
         verticalAlign: VerticalAlign.Center,
         topBorder: _gridBorder,
@@ -311,12 +342,14 @@ class XlsxReportService {
   }
 
   void _writeTotalsRow(Sheet sheet, int rowIndex, List<String> values) {
+    sheet.setRowHeight(rowIndex, 23);
     for (var col = 0; col < values.length; col++) {
       final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: rowIndex));
-      cell.value = TextCellValue(values[col]);
+      final format = _setCellValue(cell, values[col]);
       cell.cellStyle = CellStyle(
         backgroundColorHex: ExcelColor.fromHexString(_totalsFill),
         fontColorHex: ExcelColor.fromHexString(_titleFill),
+        numberFormat: format,
         bold: true,
         horizontalAlign: HorizontalAlign.Center,
         verticalAlign: VerticalAlign.Center,

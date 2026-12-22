@@ -123,8 +123,8 @@ class PdfReportService {
   static const double _pageWidth = 595.28; // A4 in points
   static const double _headerImageHeight = _pageWidth * 220 / 794;
   static const double _footerImageHeight = _pageWidth * 180 / 794;
-  static const double _headerReserve = 140; // body starts below the wave
-  static const double _footerReserve = 112; // body ends above the footer text
+  static const double _headerReserve = 122; // body starts below the wave
+  static const double _footerReserve = 98; // body ends above the footer text
 
   Future<(pw.MemoryImage, pw.MemoryImage)> _loadDecorations() async {
     final header = await rootBundle.load('assets/reports/header_decoration.jpg');
@@ -146,15 +146,15 @@ class PdfReportService {
 
     return pw.Container(
       height: _headerReserve,
-      padding: const pw.EdgeInsets.only(top: 16),
+      padding: const pw.EdgeInsets.only(top: 12),
       // The page is RTL: the first child lands on the RIGHT (logo), then the Arabic block, and the
       // English block ends up on the LEFT.
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Container(
-            width: 56,
-            height: 56,
+            width: 54,
+            height: 54,
             decoration: pw.BoxDecoration(
               shape: pw.BoxShape.circle,
               color: PdfColors.white,
@@ -170,8 +170,9 @@ class PdfReportService {
                 pw.Text(shapeArabicForPdf(personalData.nameAr), style: pw.TextStyle(font: boldFont, fontSize: 13, color: PdfColors.white)),
                 pw.SizedBox(height: 2),
                 pw.Text(shapeArabicForPdf(personalData.addressAr), style: pw.TextStyle(font: regularFont, fontSize: 8.5, color: ReportPalette.goldLight)),
-                if (personalData.phone.isNotEmpty) ltrLine(personalData.phone),
-                if (personalData.email.isNotEmpty) ltrLine(personalData.email),
+                // One compact line: a third line used to run into the gold wave of the decoration.
+                if (personalData.phone.isNotEmpty || personalData.email.isNotEmpty)
+                  ltrLine([personalData.phone, personalData.email].where((v) => v.isNotEmpty).join('  •  ')),
               ],
             ),
           ),
@@ -235,7 +236,7 @@ class PdfReportService {
           border: pw.Border.all(color: ReportPalette.gold, width: 1.4),
         ),
         child: pw.Center(
-          child: pw.Text(shapeArabicForPdf(title), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: boldFont, fontSize: 14, color: PdfColors.white)),
+          child: pw.Text(shapeArabicForPdf(title), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: boldFont, fontSize: 14, wordSpacing: 3, color: PdfColors.white)),
         ),
       );
 
@@ -317,26 +318,27 @@ class PdfReportService {
         border: pw.Border.all(color: ReportPalette.gold, width: 0.8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
           pw.Text(shapeArabicForPdf(texts.notesTitle), style: pw.TextStyle(font: boldFont, fontSize: 11, color: ReportPalette.navy)),
           pw.SizedBox(height: 4),
           for (final line in texts.notes)
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 2),
-              child: pw.Text('• ${shapeArabicForPdf(line)}', style: pw.TextStyle(font: regularFont, fontSize: 9)),
+              child: pw.Text('• ${shapeArabicForPdf(line)}', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: regularFont, fontSize: 9)),
             ),
         ],
       ),
     );
+    // Stamp + signature on their own line, the notes box on a separate line below them,
+    // centred on the page. One non-spanning block: it never splits across two pages.
     return pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 18),
-      child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+      padding: const pw.EdgeInsets.only(top: 16),
+      child: pw.Column(
         children: [
-          pw.Expanded(flex: 5, child: notes),
-          pw.SizedBox(width: 10),
-          pw.Expanded(flex: 5, child: signatureStampSection ?? pw.SizedBox()),
+          if (signatureStampSection != null) pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 60), child: signatureStampSection),
+          pw.SizedBox(height: 14),
+          pw.Center(child: pw.SizedBox(width: 400, child: notes)),
         ],
       ),
     );
@@ -686,7 +688,9 @@ class PdfReportService {
     final (signatureImage, stampImage) = await _loadSignatureAndStamp(personalData);
     final doc = pw.Document();
 
-    pw.Widget tableWidget(ReportTable table) {
+    // A table's heading must never be left alone at the bottom of a page: when less than 110 pt
+    // remain, a page break comes first (NewPage must be a direct child of the page's build list).
+    List<pw.Widget> tableWidget(ReportTable table) {
       final columns = table.headers.length;
       final weights = List<double>.filled(columns, 1);
       for (var c = 0; c < columns; c++) {
@@ -696,7 +700,7 @@ class PdfReportService {
         }
         weights[c] = longest.clamp(6, 28).toDouble();
       }
-      return pw.Column(
+      final column = pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           if (table.heading != null)
@@ -734,6 +738,7 @@ class PdfReportService {
           ),
         ],
       );
+      return [if (table.heading != null) pw.NewPage(freeSpace: 110), column];
     }
 
     _addReportPages(
@@ -756,7 +761,7 @@ class PdfReportService {
       ),
       body: [
         _infoStrip([(texts.issueDate, _formatDate(DateTime.now()))], regularFont, boldFont),
-        for (final table in report.tables) tableWidget(table),
+        for (final table in report.tables) ...tableWidget(table),
       ],
     );
     return doc.save();

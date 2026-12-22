@@ -34,16 +34,12 @@ class SplashGate extends ConsumerWidget {
           return;
         }
         final hasSeenOnboarding = onboardingAsync.value!;
-        final isSignedIn = authAsync.value!;
         if (!hasSeenOnboarding) {
           context.go('/onboarding');
           return;
         }
-        if (!isSignedIn) {
-          context.go('/login');
-          return;
-        }
-
+        // No account is needed to use the app: signed in or not, the person goes straight to the
+        // app. Home reminds guests (once per launch) why an account is worth having.
         context.go('/home');
 
         // FIX for the reported "camera kills the app process mid-capture, and the person just

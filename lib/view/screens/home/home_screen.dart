@@ -22,6 +22,8 @@ import '../../../logic/currencies/currencies_provider.dart';
 import '../../../logic/reminders/reminders_provider.dart';
 import '../../../logic/settings/general_settings_provider.dart';
 import '../../../logic/settings/drive_backup_controller.dart';
+import '../../../logic/auth/auth_provider.dart';
+import '../../widgets/auth/guest_reminder.dart';
 import '../../widgets/home/account_list_tile.dart';
 import '../../widgets/shared/app_popup.dart';
 import '../../widgets/shared/app_screen_chrome.dart';
@@ -143,7 +145,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // DriveBackupController.build() itself, but this extra try/catch is what stops a failure
     // from ever surfacing as an unhandled Future error in this screen's own zone.
     unawaited(_checkDriveBackupSilently());
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_checkForUpdate()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_showGuestReminderOnce());
+      unawaited(_checkForUpdate());
+    });
+  }
+
+  /// Without an account the data lives on this phone only: on every launch (never again once the
+  /// person has signed in) a popup explains what an account adds — backup, cloud storage, restore.
+  Future<void> _showGuestReminderOnce() async {
+    if (!mounted) return;
+    if (ref.read(isSignedInProvider) || ref.read(guestReminderShownProvider)) return;
+    ref.read(guestReminderShownProvider.notifier).state = true;
+    await showGuestSignInPrompt(context);
   }
 
   /// Once-a-day "a new version exists" check; every failure is silent (offline is normal).

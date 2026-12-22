@@ -378,28 +378,46 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         );
   }
 
-  /// "كشف حساب شهري": the same ledger split by month, each month with its opening and closing
-  /// balance (built by [ReportBuilders.accountMonthlyStatement]).
-  Future<void> _handleMonthlyStatement(
+  /// The two tabular statements of one account: "كشف حساب شهري" (the ledger split by month, built
+  /// by [ReportBuilders.accountMonthlyStatement]) and "كشف حساب شامل لكل العملات" (every currency of
+  /// this account, built by [ReportBuilders.accountAllCurrencies]).
+  Future<void> _handleTabularStatement(
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l10n,
     List<Transaction> transactions,
+    AccountReportType type,
     ReportSortOption? sort,
     DateTimeRange? range,
     TabularDelivery mode,
   ) async {
     try {
-      final title = '${l10n.reportTypeMonthlyStatement} - ${account.name} - '
-          '${currencyNameOf(ref.read(currencyTypesProvider), ref.read(effectiveCurrencyIdProvider))}';
-      final report = ReportBuilders.accountMonthlyStatement(
-        title: title,
-        transactions: transactions,
-        labels: buildReportLabels(ref, l10n),
-        from: range?.start,
-        to: range?.end,
-        sort: sort,
-      );
+      final labels = buildReportLabels(ref, l10n);
+      final TabularReport report;
+      final String title;
+      if (type == AccountReportType.statementAllCurrencies) {
+        title = '${l10n.reportTypeStatementAllCurrencies} - ${account.name}';
+        report = ReportBuilders.accountAllCurrencies(
+          title: title,
+          // Every currency of this account — not only the one the page is currently showing.
+          transactions: ref.read(transactionsForAccountProvider(account.id)),
+          labels: labels,
+          from: range?.start,
+          to: range?.end,
+          sort: sort,
+        );
+      } else {
+        title = '${l10n.reportTypeMonthlyStatement} - ${account.name} - '
+            '${currencyNameOf(ref.read(currencyTypesProvider), ref.read(effectiveCurrencyIdProvider))}';
+        report = ReportBuilders.accountMonthlyStatement(
+          title: title,
+          transactions: transactions,
+          labels: labels,
+          from: range?.start,
+          to: range?.end,
+          sort: sort,
+        );
+      }
       if (report.isEmpty) {
         if (context.mounted) AppSnackBar.showError(context, l10n.reportNoDataMessage);
         return;
@@ -420,7 +438,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     DateTimeRange? range,
   ) async {
     if (type != AccountReportType.statement) {
-      return _handleMonthlyStatement(context, ref, l10n, transactions, sort, range, TabularDelivery.printPdf);
+      return _handleTabularStatement(context, ref, l10n, transactions, type, sort, range, TabularDelivery.printPdf);
     }
     try {
       final rows = _buildStatementRows(transactions, range, sort);
@@ -441,7 +459,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     DateTimeRange? range,
   ) async {
     if (type != AccountReportType.statement) {
-      return _handleMonthlyStatement(context, ref, l10n, transactions, sort, range, TabularDelivery.shareExcel);
+      return _handleTabularStatement(context, ref, l10n, transactions, type, sort, range, TabularDelivery.shareExcel);
     }
     try {
       final rows = _buildStatementRows(transactions, range, sort);
@@ -466,7 +484,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     ReportShareFormat format,
   ) async {
     if (type != AccountReportType.statement) {
-      return _handleMonthlyStatement(context, ref, l10n, transactions, sort, range, format == ReportShareFormat.pdf ? TabularDelivery.sharePdf : TabularDelivery.shareExcel);
+      return _handleTabularStatement(context, ref, l10n, transactions, type, sort, range, format == ReportShareFormat.pdf ? TabularDelivery.sharePdf : TabularDelivery.shareExcel);
     }
     try {
       final rows = _buildStatementRows(transactions, range, sort);
@@ -493,6 +511,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         options: [
           (AccountReportType.statement, l10n.reportTypeStatement),
           (AccountReportType.monthlyStatement, l10n.reportTypeMonthlyStatement),
+          (AccountReportType.statementAllCurrencies, l10n.reportTypeStatementAllCurrencies),
         ],
         onGeneratePdf: (type, sort, range) => _handleGeneratePdf(context, ref, l10n, transactions, type, sort, range),
         onGenerateExcel: (type, sort, range) => _handleGenerateExcel(context, ref, l10n, transactions, type, sort, range),

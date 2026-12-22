@@ -124,3 +124,17 @@ final authProfileProvider = Provider.autoDispose<AuthProfile?>((ref) {
   ref.watch(authProfileRevisionProvider);
   return ref.watch(authRepositoryProvider).currentProfile;
 });
+
+/// `true` while somebody is signed in. The app works WITHOUT an account (everything is stored on
+/// the device); an account only adds cloud backup and sync. Falls back to Firebase's own current
+/// user while the auth stream has not produced its first value.
+final isSignedInProvider = Provider<bool>((ref) {
+  final auth = ref.watch(authStateProvider);
+  return auth.value ?? (FirebaseAuth.instance.currentUser != null);
+});
+
+/// Whether the "sign in to protect your data" reminder was already shown in THIS session. The
+/// whole provider scope is recreated when somebody signs in or out (see `SessionRoot`), so this
+/// resets exactly when the reminder should be allowed again: on every app launch and after a
+/// sign-out, and never again for a signed-in person.
+final guestReminderShownProvider = StateProvider<bool>((ref) => false);

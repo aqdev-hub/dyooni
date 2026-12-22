@@ -31,7 +31,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _complete() async {
     await ref.read(onboardingCompletedProvider.notifier).complete();
-    if (mounted) context.go('/login');
+    if (mounted) context.go('/home');
   }
 
   void _next(int currentIndex) {

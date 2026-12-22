@@ -64,6 +64,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot password?';
 
   @override
+  String get guestReminderTitle => 'Protect your data with an account';
+
+  @override
+  String get guestReminderBody => 'You are using Dyooni without an account, so your data stays on this device only. Sign in or create an account to get backups, cloud storage and a way to restore your data if you lose or change your phone.';
+
+  @override
+  String get guestReminderSignIn => 'Sign in / Create account';
+
+  @override
+  String get guestReminderLater => 'Later';
+
+  @override
+  String get guestFeatureNeedsAccount => 'This feature needs you to sign in first.';
+
+  @override
   String get loginButton => 'Sign In';
 
   @override
@@ -779,6 +794,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportTypeMonthlyStatement => 'Monthly account statement';
+
+  @override
+  String get reportTypeStatementAllCurrencies => 'Full account statement - all currencies';
 
   @override
   String get reportShowSortOptions => 'Show sort options';

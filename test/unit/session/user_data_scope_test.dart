@@ -16,6 +16,17 @@ void main() {
     expect(prefs.getString('data_owner_uid'), 'A');
   });
 
+  test('guest data (no account yet) becomes the data of the first account that signs in', () async {
+    final prefs = await prefsWith({'onboarding_seen': true});
+    expect(await UserDataScope.switchTo(prefs, null), isFalse); // guest start: nothing moves
+    await prefs.setStringList('accounts', ['guest']); // the guest adds data
+    await UserDataScope.switchTo(prefs, 'A'); // signs up
+    expect(prefs.getStringList('accounts'), ['guest']);
+
+    await UserDataScope.switchTo(prefs, null); // signs out: the phone shows an empty guest space
+    expect(prefs.getStringList('accounts'), isNull);
+  });
+
   test('a different account starts empty and the first account gets everything back', () async {
     final prefs = await prefsWith({'accounts': ['a'], 'general_settings': 'x', 'draft_add_account': 'd', 'onboarding_seen': true});
     await UserDataScope.switchTo(prefs, 'A');

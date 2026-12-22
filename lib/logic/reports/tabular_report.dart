@@ -564,6 +564,86 @@ class ReportBuilders {
     return TabularReport(title: title, tables: tables);
   }
 
+  // ───────────── 6. كشف حساب شامل لكل العملات (حساب واحد) ─────────────
+
+  /// One account across ALL its currencies: first a summary table (a line per currency with its
+  /// total له / عليه and net), then one full ledger table per currency (date, details, له, عليه,
+  /// running balance) ending with that currency's total line. Currencies are never added together.
+  /// [transactions] must be ONLY this account's entries (every currency).
+  static TabularReport accountAllCurrencies({
+    required String title,
+    required List<Transaction> transactions,
+    required ReportLabels labels,
+    DateTime? from,
+    DateTime? to,
+    ReportSortOption? sort,
+  }) {
+    final l = labels;
+    final shown = _chrono(transactions.where((t) => inRange(t.date, from, to)));
+    if (shown.isEmpty) return TabularReport(title: title, tables: const []);
+    final currencies = _currencies(shown);
+
+    double sumOf(Iterable<Transaction> list, AccountDirection d) =>
+        list.where((t) => t.direction == d).fold(0.0, (s, t) => s + t.amount);
+
+    final summaryLines = <ReportLine>[
+      for (final currency in currencies)
+        () {
+          final own = shown.where((t) => t.currency == currency).toList();
+          final credit = sumOf(own, AccountDirection.credit);
+          final debit = sumOf(own, AccountDirection.debit);
+          return ReportLine([
+            l.currencyName(currency),
+            own.length.toString(),
+            formatAmount(credit),
+            formatAmount(debit),
+            formatNet(credit - debit, l),
+          ]);
+        }(),
+    ];
+    final tables = <ReportTable>[
+      ReportTable(
+        heading: l.total,
+        headers: [l.currency, l.entries, l.credit, l.debit, l.net],
+        lines: summaryLines,
+      ),
+    ];
+
+    for (final currency in currencies) {
+      final own = shown.where((t) => t.currency == currency).toList();
+      var running = 0.0;
+      final lines = <ReportLine>[];
+      for (final t in own) {
+        running += signed(t);
+        lines.add(ReportLine([
+          formatDate(t.date),
+          t.details?.trim().isNotEmpty == true ? t.details!.trim() : '—',
+          t.direction == AccountDirection.credit ? formatAmount(t.amount) : '0',
+          t.direction == AccountDirection.debit ? formatAmount(t.amount) : '0',
+          formatNet(running, l),
+        ]));
+      }
+      if (_newestFirst(sort)) {
+        final reversed = lines.reversed.toList();
+        lines
+          ..clear()
+          ..addAll(reversed);
+      }
+      final credit = sumOf(own, AccountDirection.credit);
+      final debit = sumOf(own, AccountDirection.debit);
+      lines.add(ReportLine(
+        ['', l.total, formatAmount(credit), formatAmount(debit), formatNet(credit - debit, l)],
+        style: ReportLineStyle.total,
+      ));
+      tables.add(ReportTable(
+        heading: l.currencyName(currency),
+        headers: [l.date, l.details, l.credit, l.debit, l.balance],
+        lines: lines,
+      ));
+    }
+    return TabularReport(title: title, tables: tables);
+  }
+
   // ───────────── تصدير كل البيانات ─────────────
 
   /// Two tables for the "export all data" file: every account, then every entry.

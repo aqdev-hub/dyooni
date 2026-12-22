@@ -133,7 +133,7 @@ Future<void> _confirmLogout(BuildContext context, WidgetRef ref, AppLocalization
   } catch (_) {
     // Same rule as the drawer: whatever a provider's sign-out does, the person lands on login.
   }
-  if (context.mounted) context.go('/login');
+  if (context.mounted) context.go('/home');
 }
 
 class _SectionTitle extends StatelessWidget {

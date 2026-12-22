@@ -9,12 +9,15 @@ enum SummaryReportType {
   monthlyDetailsForCurrentCategory,
 }
 
-/// The two account-statement variants offered on the "التقارير" sheet reached from Account
+/// The account-statement variants offered on the "التقارير" sheet reached from Account
 /// Details (one account): the full [statement] and the [monthlyStatement] (per-month opening and
 /// closing balance, built by ReportBuilders.accountMonthlyStatement).
 enum AccountReportType {
   statement,
   monthlyStatement,
+
+  /// One account across ALL its currencies (a summary table + one ledger per currency).
+  statementAllCurrencies,
 }
 
 /// Six sort orders, matching the reference's "طريقة ترتيب التقرير" sheet exactly. Applied to
