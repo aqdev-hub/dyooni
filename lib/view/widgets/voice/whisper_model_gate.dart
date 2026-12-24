@@ -8,7 +8,7 @@ import '../../../core/voice/whisper_model_provider.dart';
 
 /// Blocks the voice screen's content until a local (Whisper) speech model is on the device.
 ///
-/// First run: asks which model to download (they are 190–540 MB, so nothing is downloaded without
+/// First run: asks which model to download (they are 60–540 MB, so nothing is downloaded without
 /// the person choosing), then shows real byte-level progress. Every later run resolves instantly
 /// from the files already on disk. A failure shows its details and a retry that RESUMES the
 /// download.
@@ -52,6 +52,15 @@ class WhisperModelGate extends ConsumerWidget {
                 style: AppTextStyles.bodySecondary(context).copyWith(color: shell.textSecondary),
               ),
               const SizedBox(height: 16),
+              // The Arabic-specific NVIDIA FastConformer model (same one offered in Settings →
+              // voice models): it was missing here, so a first-time user could only reach it from
+              // the settings screen.
+              _OptionCard(
+                title: l10n.whisperOptionArabicFastTitle,
+                subtitle: l10n.whisperOptionArabicFastSubtitle,
+                onTap: () => ref.read(whisperModelControllerProvider.notifier).choose(WhisperModelOption.arabicFast),
+              ),
+              const SizedBox(height: 10),
               _OptionCard(
                 title: l10n.whisperOptionFastTitle,
                 subtitle: l10n.whisperOptionFastSubtitle,

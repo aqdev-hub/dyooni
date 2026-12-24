@@ -36,3 +36,30 @@ class AppLogo extends StatelessWidget {
     );
   }
 }
+
+/// The brand mark as a circle with a thin gold ring and a soft glow — used where the logo is the
+/// hero of a screen (lock screen). The square artwork is clipped to the circle, so its navy
+/// background becomes the disc itself.
+class CircularAppLogo extends StatelessWidget {
+  const CircularAppLogo({this.size = 150, super.key});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.gold, width: size * 0.025),
+        boxShadow: [
+          BoxShadow(color: AppColors.gold.withValues(alpha: 0.35), blurRadius: size * 0.22, spreadRadius: size * 0.02),
+        ],
+      ),
+      child: ClipOval(
+        child: Image.asset('assets/icons/app_logo.png', width: size, height: size, fit: BoxFit.cover),
+      ),
+    );
+  }
+}

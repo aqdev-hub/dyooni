@@ -175,6 +175,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/reports/
+    - assets/reports/icons/
 
   # Real font files confirmed present — bundled directly, no more google_fonts runtime fetch.
   fonts:

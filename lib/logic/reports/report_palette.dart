@@ -14,4 +14,5 @@ class ReportPalette {
   static const goldLight = PdfColor.fromInt(0xFFF3D98B); // light text on navy
   static const stripFill = PdfColor.fromInt(0xFFFFF7DE); // info strip / notes box
   static const border = PdfColor.fromInt(0xFF8FA3D1);
+  static const pageBg = PdfColor.fromInt(0xFFFFFCF4); // cream page background
 }

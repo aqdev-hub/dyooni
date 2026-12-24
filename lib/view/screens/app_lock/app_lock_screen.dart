@@ -257,23 +257,56 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: shell.background,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AppLogo(size: 88),
-                  const SizedBox(height: 20),
-                  Icon(Icons.lock_outline_rounded, color: shell.accent, size: 34),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.appLockTitle,
-                    style: AppTextStyles.title(context).copyWith(color: shell.textPrimary, fontSize: 17),
-                  ),
-                  const SizedBox(height: 24),
+        backgroundColor: AppColors.backgroundTop,
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.backgroundTop, AppColors.backgroundBottom],
+            ),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 380),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularAppLogo(size: 150),
+                      const SizedBox(height: 22),
+                      Text(
+                        l10n.appName,
+                        style: AppTextStyles.headline(context).copyWith(color: AppColors.gold, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.lock_rounded, color: AppColors.textPrimary, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.appLockTitle,
+                            style: AppTextStyles.title(context).copyWith(color: AppColors.textPrimary, fontSize: 16),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 26),
+                      // The form sits on a card so it reads clearly in both light and dark mode.
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(22, 24, 22, 14),
+                        decoration: BoxDecoration(
+                          color: shell.surface,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: AppColors.gold.withValues(alpha: 0.55), width: 1.2),
+                          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 24, offset: Offset(0, 10))],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                   if (_resetting)
                     _resetPanel(l10n, shell)
                   else if (passwordEnabled) ...[
@@ -290,7 +323,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                         child: child,
                       ),
                       child: SizedBox(
-                        width: 220,
+                        width: double.infinity,
                         child: TextField(
                           key: ValueKey(_fieldGeneration),
                           controller: _controller,
@@ -309,9 +342,18 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                           style: AppTextStyles.title(context).copyWith(color: shell.textPrimary, letterSpacing: 8),
                           decoration: InputDecoration(
                             counterText: '',
-                            border: UnderlineInputBorder(
-                                borderSide: BorderSide(color: _showWrong ? AppColors.error : shell.accent)),
-                            focusedBorder: UnderlineInputBorder(
+                            filled: true,
+                            fillColor: shell.background,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                            prefixIcon: Icon(Icons.lock_outline_rounded, color: shell.accent),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: _showWrong ? AppColors.error : shell.border)),
+                            enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: _showWrong ? AppColors.error : shell.border)),
+                            focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: BorderSide(color: _showWrong ? AppColors.error : shell.accent, width: 2)),
                           ),
                           onChanged: (_) => _onControllerChanged(),
@@ -334,14 +376,14 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
-                      width: 220,
+                      width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _attemptLogin,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: shell.accent,
                           foregroundColor: shell.headerBottom,
-                          minimumSize: const Size.fromHeight(46),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          minimumSize: const Size.fromHeight(50),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         child: Text(
                           l10n.appLockLoginButton,
@@ -382,7 +424,12 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with SingleTicker
                       ),
                     ],
                   ],
-                ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
