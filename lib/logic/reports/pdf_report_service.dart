@@ -129,10 +129,14 @@ class PdfReportService {
 
   static const double _pageWidth = 595.28; // A4 in points
   static const double _s = _pageWidth / 1024; // reference px → pt
+  static const double _k = 0.93; // body artwork scale (the reference page is ~7% taller than A4)
   static const double _m = 14.8; // side margin (tables start at x = 25 px in the reference)
   static const double _firstHeaderH = 236 * _s;
   static const double _nextHeaderH = 122 * _s;
-  static const double _footerH = 140;
+  static const double _footerH = 140; // height of the footer artwork
+  // Room the footer reserves in the page flow. Smaller than the artwork on purpose: the cream top of
+  // the wave sits behind the end of the body (as in the reference), only the navy band is reserved.
+  static const double _footerReserve = 64;
 
   static const _iconSizes = <String, (double, double)>{
     'cal': (36, 39), 'doc': (36, 39), 'clip': (42, 39), 'up': (38, 39), 'down': (39, 39),
@@ -150,7 +154,7 @@ class PdfReportService {
     final logo = await _loadLogo(personalData);
     Future<pw.MemoryImage> asset(String path) async => pw.MemoryImage((await rootBundle.load(path)).buffer.asUint8List());
     final art = <String, pw.MemoryImage>{
-      for (final n in _artNames) n: await asset('assets/reports/$n.jpg'),
+      for (final n in _artNames) n: await asset('assets/reports/$n.${_transparentArt.contains(n) ? 'png' : 'jpg'}'),
     };
     final icons = <String, pw.MemoryImage>{
       for (final n in _iconSizes.keys) n: await asset('assets/reports/icons/$n.png'),
@@ -175,20 +179,31 @@ class PdfReportService {
     );
   }
 
+  /// Pieces that overlap other things (so they carry transparency) are PNGs, the rest JPEGs.
+  static const _transparentArt = {'pill_notes', 'pill_sig', 'pill_stamp', 'divider'};
+
   static const _artNames = [
     'header_first', 'header_next', 'footer', 'banner', 'client_pill', 'card_blue', 'card_green',
     'card_gold', 'pill_notes', 'pill_sig', 'pill_stamp', 'divider',
   ];
 
-  /// Image of a reference crop, shown at the reference's scale.
+  /// Image of a reference crop. The reference page is a little taller than A4, so everything is
+  /// drawn at [_k] of the reference scale (the child is laid out at full scale and scaled with it).
   pw.Widget _art(_Kit k, String name, double pxWidth, double pxHeight, {pw.Widget? child}) => pw.SizedBox(
-        width: pxWidth * _s,
-        height: pxHeight * _s,
-        child: pw.Stack(
-          children: [
-            pw.Positioned.fill(child: pw.Image(k.art[name]!, fit: pw.BoxFit.fill)),
-            if (child != null) pw.Positioned.fill(child: child),
-          ],
+        width: pxWidth * _s * _k,
+        height: pxHeight * _s * _k,
+        child: pw.FittedBox(
+          fit: pw.BoxFit.fill,
+          child: pw.SizedBox(
+            width: pxWidth * _s,
+            height: pxHeight * _s,
+            child: pw.Stack(
+              children: [
+                pw.Positioned.fill(child: pw.Image(k.art[name]!, fit: pw.BoxFit.fill)),
+                if (child != null) pw.Positioned.fill(child: child),
+              ],
+            ),
+          ),
         ),
       );
 
@@ -256,13 +271,13 @@ class PdfReportService {
     pw.Widget at(pw.Widget child, {double? left, double? right, required double yc, double h = 26}) => pw.Positioned(
           left: left,
           right: right,
-          top: yc * sy - h / 2,
+          top: yc * sy - (_footerH - _footerReserve) - h / 2,
           child: pw.SizedBox(height: h, child: pw.Column(mainAxisAlignment: pw.MainAxisAlignment.center, children: [child])),
         );
     const white = PdfColor.fromInt(0xFFF7F3E8);
     final date = _formatDate(DateTime.now());
     return pw.SizedBox(
-      height: _footerH,
+      height: _footerReserve,
       child: pw.Stack(
         overflow: pw.Overflow.visible,
         children: [
@@ -299,7 +314,7 @@ class PdfReportService {
           // Slogan between the two gold lines.
           pw.Positioned(
             left: 308 * _s - _m,
-            top: 208 * sy - 14,
+            top: 208 * sy - (_footerH - _footerReserve) - 14,
             child: pw.SizedBox(
               width: 408 * _s,
               height: 28,
@@ -418,7 +433,7 @@ class PdfReportService {
   );
 
   /// Navy header cell: the reference's coloured icon (on the right of the label) + white text.
-  pw.Widget _headerCell(_Kit k, String text, {String? icon, double size = 12.5}) => pw.Padding(
+  pw.Widget _headerCell(_Kit k, String text, {String? icon, double size = 12}) => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 10),
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.center,
@@ -430,7 +445,7 @@ class PdfReportService {
         ),
       );
 
-  pw.Widget _bodyCell(_Kit k, String text, {bool bold = false, PdfColor? color, double size = 12.5, double vPad = 7}) => pw.Padding(
+  pw.Widget _bodyCell(_Kit k, String text, {bool bold = false, PdfColor? color, double size = 12, double vPad = 4.5}) => pw.Padding(
         padding: pw.EdgeInsets.symmetric(horizontal: 4, vertical: vPad),
         child: pw.Text(text, textAlign: pw.TextAlign.center, style: _t(bold ? k.bold : k.regular, size, color ?? _textDark)),
       );
@@ -513,8 +528,8 @@ class PdfReportService {
         children: [
           pw.Container(
             width: double.infinity,
-            margin: const pw.EdgeInsets.only(top: 25 * _s),
-            padding: const pw.EdgeInsets.fromLTRB(0, 46 * _s, 85, 14),
+            margin: const pw.EdgeInsets.only(top: 25 * _s * _k),
+            padding: const pw.EdgeInsets.fromLTRB(0, 56 * _s * _k, 85, 8),
             decoration: pw.BoxDecoration(
               gradient: const pw.LinearGradient(begin: pw.Alignment.topCenter, end: pw.Alignment.bottomCenter, colors: [PdfColor.fromInt(0xFFFFF8E6), PdfColor.fromInt(0xFFFDEBC6)]),
               borderRadius: pw.BorderRadius.circular(16),
@@ -532,7 +547,7 @@ class PdfReportService {
                       children: [
                         _icon(k, i.isEven ? 'check1' : 'check2'),
                         pw.SizedBox(width: 8),
-                        pw.Text(shapeArabicForPdf(k.texts.notes[i]), style: _t(k.bold, 12, _textDark)),
+                        pw.Text(shapeArabicForPdf(k.texts.notes[i]), style: _t(k.bold, 11.5, _textDark)),
                       ],
                     ),
                   ),
@@ -562,7 +577,7 @@ class PdfReportService {
             children: [
               pill,
               pw.SizedBox(height: 8),
-              pw.SizedBox(height: 112, child: image == null ? null : pw.Image(image, fit: pw.BoxFit.contain)),
+              pw.SizedBox(height: 80, child: image == null ? null : pw.Image(image, fit: pw.BoxFit.contain)),
             ],
           ),
         );
@@ -570,7 +585,7 @@ class PdfReportService {
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         column(_pill(k, 'pill_stamp', 338, 54, stampLabel), k.stamp), // right
-        pw.SizedBox(width: 48 * _s, height: 230 * _s, child: pw.Image(k.art['divider']!, fit: pw.BoxFit.fill)),
+        pw.SizedBox(width: 48 * _s * _k, height: 112, child: pw.Image(k.art['divider']!, fit: pw.BoxFit.fill)),
         column(_pill(k, 'pill_sig', 347, 54, signatureLabel), k.signature), // left
       ],
     );
