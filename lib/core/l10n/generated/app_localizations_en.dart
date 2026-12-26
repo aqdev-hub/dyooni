@@ -1113,7 +1113,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whisperOptionBalancedTitle =>
-      'Balanced (recommended)';
+      'Balanced';
 
   @override
   String get whisperOptionBalancedSubtitle =>
@@ -1132,7 +1132,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whisperOptionArabicFastTitle =>
-      'Arabic fast (experimental)';
+      'Arabic fast (recommended by the developer)';
 
   @override
   String get whisperOptionArabicFastSubtitle =>

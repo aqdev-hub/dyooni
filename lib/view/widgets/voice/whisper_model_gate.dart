@@ -58,6 +58,7 @@ class WhisperModelGate extends ConsumerWidget {
               _OptionCard(
                 title: l10n.whisperOptionArabicFastTitle,
                 subtitle: l10n.whisperOptionArabicFastSubtitle,
+                highlighted: true,
                 onTap: () => ref.read(whisperModelControllerProvider.notifier).choose(WhisperModelOption.arabicFast),
               ),
               const SizedBox(height: 10),
@@ -70,7 +71,6 @@ class WhisperModelGate extends ConsumerWidget {
               _OptionCard(
                 title: l10n.whisperOptionBalancedTitle,
                 subtitle: l10n.whisperOptionBalancedSubtitle,
-                highlighted: true,
                 onTap: () => ref.read(whisperModelControllerProvider.notifier).choose(WhisperModelOption.balanced),
               ),
               const SizedBox(height: 10),

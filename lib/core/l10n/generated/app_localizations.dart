@@ -2189,7 +2189,7 @@ abstract class AppLocalizations {
   /// No description provided for @whisperOptionBalancedTitle.
   ///
   /// In ar, this message translates to:
-  /// **'متوازن (موصى به)'**
+  /// **'متوازن'**
   String get whisperOptionBalancedTitle;
 
   /// No description provided for @whisperOptionBalancedSubtitle.
@@ -2219,7 +2219,7 @@ abstract class AppLocalizations {
   /// No description provided for @whisperOptionArabicFastTitle.
   ///
   /// In ar, this message translates to:
-  /// **'عربي سريع (تجريبي)'**
+  /// **'عربي سريع (موصى به من المطوّر)'**
   String get whisperOptionArabicFastTitle;
 
   /// No description provided for @whisperOptionArabicFastSubtitle.

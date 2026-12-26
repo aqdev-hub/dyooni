@@ -1103,7 +1103,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get whisperOptionBalancedTitle =>
-      'متوازن (موصى به)';
+      'متوازن';
 
   @override
   String get whisperOptionBalancedSubtitle =>
@@ -1122,7 +1122,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get whisperOptionArabicFastTitle =>
-      'عربي سريع (تجريبي)';
+      'عربي سريع (موصى به من المطوّر)';
 
   @override
   String get whisperOptionArabicFastSubtitle =>

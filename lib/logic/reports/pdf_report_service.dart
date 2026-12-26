@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute;
@@ -121,20 +120,26 @@ class PdfReportService {
     return images;
   }
   // ───────────────────────── Shared page design ─────────────────────────
-  // Every report type goes through [_addReportPages], so the look (matching the approved
-  // reference image) is defined once: cream page, navy/gold corner swooshes, a centred gold-ringed
-  // logo between the Arabic (right) and English (left) identity blocks, a title banner, an info
-  // pill, summary cards, gold-framed tables with a navy header, an "important notes" box,
-  // stamp + signature, and a navy footer with the page number, the issue date and the slogan.
-  // The full header is printed on page 1; later pages only reserve room for the corner swooshes
-  // (more room for the table, and the identity is already on page 1).
+  // The look is a copy of the approved reference image. The big artwork (corner swooshes with gold
+  // ribbons, the navy footer wave, the title banner, the pills, the three summary cards, the
+  // divider) is cut out of that reference and shipped as small JPEGs in assets/reports/ with the
+  // TEXT painted out; the report then writes the live text (name, phone, e-mail, title, amounts,
+  // page number, date…) on top of the artwork at the reference's positions. Everything is measured
+  // in reference pixels (the reference is 1024 px wide) and converted with [_s].
 
   static const double _pageWidth = 595.28; // A4 in points
-  static const double _headerImageHeight = _pageWidth * 150 / 1000;
-  static const double _footerImageHeight = _pageWidth * 150 / 1000;
-  static const double _firstHeaderHeight = 146;
-  static const double _nextHeaderHeight = 60;
-  static const double _footerHeight = 70;
+  static const double _s = _pageWidth / 1024; // reference px → pt
+  static const double _m = 14.8; // side margin (tables start at x = 25 px in the reference)
+  static const double _firstHeaderH = 236 * _s;
+  static const double _nextHeaderH = 122 * _s;
+  static const double _footerH = 140;
+
+  static const _iconSizes = <String, (double, double)>{
+    'cal': (36, 39), 'doc': (36, 39), 'clip': (42, 39), 'up': (38, 39), 'down': (39, 39),
+    'coins': (42, 39), 'chart': (44, 38), 'check1': (29, 27), 'check2': (29, 27),
+  };
+
+  static const _textDark = PdfColor.fromInt(0xFF101A33);
 
   Future<_Kit> _loadKit({
     required PersonalData personalData,
@@ -143,13 +148,13 @@ class PdfReportService {
   }) async {
     final (regular, bold) = await _loadFonts();
     final logo = await _loadLogo(personalData);
-    final headerData = await rootBundle.load('assets/reports/header_decoration.jpg');
-    final footerData = await rootBundle.load('assets/reports/footer_decoration.jpg');
-    final icons = <String, pw.MemoryImage>{};
-    for (final name in _iconNames) {
-      final data = await rootBundle.load('assets/reports/icons/$name.png');
-      icons[name] = pw.MemoryImage(data.buffer.asUint8List());
-    }
+    Future<pw.MemoryImage> asset(String path) async => pw.MemoryImage((await rootBundle.load(path)).buffer.asUint8List());
+    final art = <String, pw.MemoryImage>{
+      for (final n in _artNames) n: await asset('assets/reports/$n.jpg'),
+    };
+    final icons = <String, pw.MemoryImage>{
+      for (final n in _iconSizes.keys) n: await asset('assets/reports/icons/$n.png'),
+    };
     final signature = personalData.signatureEnabled
         ? await _loadCustomOrDefaultImage(personalData.signaturePath, 'assets/icons/default_signature.png')
         : null;
@@ -160,8 +165,7 @@ class PdfReportService {
       regular: regular,
       bold: bold,
       logo: logo,
-      headerImage: pw.MemoryImage(headerData.buffer.asUint8List()),
-      footerImage: pw.MemoryImage(footerData.buffer.asUint8List()),
+      art: art,
       icons: icons,
       personal: personalData,
       appName: appName,
@@ -171,271 +175,233 @@ class PdfReportService {
     );
   }
 
-  static const _iconNames = [
-    'phone', 'mail', 'person', 'calendar', 'doc', 'clip', 'chart', 'info', 'check',
-    'up_red', 'down_green', 'arrow_up', 'arrow_down', 'coins',
+  static const _artNames = [
+    'header_first', 'header_next', 'footer', 'banner', 'client_pill', 'card_blue', 'card_green',
+    'card_gold', 'pill_notes', 'pill_sig', 'pill_stamp', 'divider',
   ];
 
-  pw.Widget _goldLine({double height = 1.3}) => pw.Container(height: height, color: ReportPalette.gold);
-
-  pw.Widget _verticalDivider(double height) => pw.Container(
-        width: 1.2,
-        height: height,
-        margin: const pw.EdgeInsets.symmetric(horizontal: 10),
-        color: ReportPalette.gold,
-      );
-
-  /// Page 1: identity (Arabic right, English left), the gold-ringed circular logo in the middle.
-  pw.Widget _fullHeader(_Kit k) {
-    final p = k.personal;
-    pw.Widget contact(String value, String icon, {required bool arabicSide}) {
-      final text = pw.Text(value, textDirection: pw.TextDirection.ltr, style: pw.TextStyle(font: k.regular, fontSize: 10, color: ReportPalette.navy));
-      final ico = k.icon(icon, 12);
-      return pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 4),
-        child: pw.Row(
-          mainAxisSize: pw.MainAxisSize.min,
-          // RTL row: the first child is the rightmost. Arabic block: icon on the right edge.
-          // English block: icon on the left edge.
-          children: arabicSide ? [ico, pw.SizedBox(width: 5), text] : [text, pw.SizedBox(width: 5), ico],
-        ),
-      );
-    }
-
-    final arabic = pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start, // RTL → right edge
-      mainAxisSize: pw.MainAxisSize.min,
-      children: [
-        pw.Text(shapeArabicForPdf(p.nameAr), style: pw.TextStyle(font: k.bold, fontSize: 21, color: ReportPalette.navy)),
-        pw.SizedBox(height: 1),
-        pw.Text(shapeArabicForPdf(p.addressAr), style: pw.TextStyle(font: k.regular, fontSize: 10.5, color: ReportPalette.navy)),
-        if (p.phone.isNotEmpty) contact(p.phone, 'phone', arabicSide: true),
-        if (p.email.isNotEmpty) contact(p.email, 'mail', arabicSide: true),
-      ],
-    );
-    final english = pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.end, // RTL → left edge
-      mainAxisSize: pw.MainAxisSize.min,
-      children: [
-        pw.Text(p.nameEn, textDirection: pw.TextDirection.ltr, style: pw.TextStyle(font: k.bold, fontSize: 21, color: ReportPalette.navy)),
-        pw.SizedBox(height: 1),
-        pw.Text(p.addressEn, textDirection: pw.TextDirection.ltr, style: pw.TextStyle(font: k.regular, fontSize: 9.5, color: ReportPalette.navy)),
-        if (p.phone.isNotEmpty) contact(p.phone, 'phone', arabicSide: false),
-        if (p.email.isNotEmpty) contact(p.email, 'mail', arabicSide: false),
-      ],
-    );
-    final logo = pw.Container(
-      width: 96,
-      height: 96,
-      decoration: pw.BoxDecoration(shape: pw.BoxShape.circle, border: pw.Border.all(color: ReportPalette.gold, width: 3)),
-      child: pw.ClipOval(child: pw.Image(k.logo, fit: pw.BoxFit.cover)),
-    );
-    return pw.Container(
-      height: _firstHeaderHeight,
-      padding: const pw.EdgeInsets.only(top: 38),
-      child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.center,
-        children: [
-          pw.Expanded(child: arabic),
-          _verticalDivider(80),
-          logo,
-          _verticalDivider(80),
-          pw.Expanded(child: english),
-        ],
-      ),
-    );
-  }
-
-  /// Pages 2+: only the room the corner swooshes need, plus the app name in the free centre.
-  pw.Widget _compactHeader(_Kit k) => pw.Container(
-        height: _nextHeaderHeight,
-        alignment: pw.Alignment.topCenter,
-        padding: const pw.EdgeInsets.only(top: 26),
-        child: pw.Text(shapeArabicForPdf(k.appName), style: pw.TextStyle(font: k.bold, fontSize: 11, color: ReportPalette.gold)),
-      );
-
-  pw.Widget _pageFooter(pw.Context context, _Kit k) {
-    final white = pw.TextStyle(font: k.regular, fontSize: 10, color: PdfColors.white);
-    final whiteBold = pw.TextStyle(font: k.bold, fontSize: 11.5, color: PdfColors.white);
-    pw.Widget cell(List<pw.Widget> children) => pw.Expanded(child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, mainAxisSize: pw.MainAxisSize.min, children: children));
-    pw.Widget footDivider() => pw.Container(width: 1, height: 16, color: ReportPalette.gold);
-
-    return pw.Container(
-      height: _footerHeight,
-      alignment: pw.Alignment.bottomCenter,
-      padding: const pw.EdgeInsets.only(bottom: 6),
-      child: pw.Column(
-        mainAxisSize: pw.MainAxisSize.min,
-        children: [
-          pw.Row(
-            children: [
-              cell([pw.Text('${shapeArabicForPdf(k.appName)}  -  Dyooni', style: whiteBold)]),
-              footDivider(),
-              cell([
-                k.icon('doc', 13),
-                pw.SizedBox(width: 5),
-                pw.Text(shapeArabicForPdf(k.texts.page), style: white),
-                pw.SizedBox(width: 4),
-                pw.Text('${context.pageNumber} / ${context.pagesCount}', textDirection: pw.TextDirection.ltr, style: white),
-              ]),
-              footDivider(),
-              cell([
-                k.icon('calendar', 13),
-                pw.SizedBox(width: 5),
-                pw.Text(shapeArabicForPdf(k.texts.issueDate), style: white),
-                pw.SizedBox(width: 4),
-                pw.Text(_formatDate(DateTime.now()), textDirection: pw.TextDirection.ltr, style: white),
-              ]),
-            ],
-          ),
-          pw.SizedBox(height: 3),
-          pw.Padding(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 40),
-            child: pw.Row(
-              children: [
-                pw.Expanded(child: _goldLine(height: 1)),
-                pw.Padding(
-                  padding: const pw.EdgeInsets.symmetric(horizontal: 10),
-                  child: pw.Text(shapeArabicForPdf(k.texts.slogan), style: pw.TextStyle(font: k.bold, fontSize: 11.5, color: ReportPalette.goldLight)),
-                ),
-                pw.Expanded(child: _goldLine(height: 1)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  pw.Widget _titleBanner(String title, _Kit k) => pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 2),
-        child: pw.Row(
+  /// Image of a reference crop, shown at the reference's scale.
+  pw.Widget _art(_Kit k, String name, double pxWidth, double pxHeight, {pw.Widget? child}) => pw.SizedBox(
+        width: pxWidth * _s,
+        height: pxHeight * _s,
+        child: pw.Stack(
           children: [
-            pw.Expanded(child: _goldLine()),
-            pw.SizedBox(width: 6),
-            pw.Container(
-              constraints: const pw.BoxConstraints(minWidth: 230, maxWidth: 380),
-              padding: const pw.EdgeInsets.symmetric(horizontal: 26, vertical: 9),
-              decoration: pw.BoxDecoration(
-                color: ReportPalette.navy,
-                borderRadius: pw.BorderRadius.circular(16),
-                border: pw.Border.all(color: ReportPalette.gold, width: 2),
-              ),
-              child: pw.Center(
-                child: pw.Text(shapeArabicForPdf(title), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: k.bold, fontSize: 17, wordSpacing: 3, color: PdfColors.white)),
-              ),
-            ),
-            pw.SizedBox(width: 6),
-            pw.Expanded(child: _goldLine()),
+            pw.Positioned.fill(child: pw.Image(k.art[name]!, fit: pw.BoxFit.fill)),
+            if (child != null) pw.Positioned.fill(child: child),
           ],
         ),
       );
 
-  /// The cream pill under the title: "العميل: …  -  النوع: …" (person icon on the right).
-  pw.Widget _clientPill(_Kit k, {String? accountName, String? currencyName}) {
-    final label = pw.TextStyle(font: k.bold, fontSize: 11.5, color: ReportPalette.navy);
-    final value = pw.TextStyle(font: k.regular, fontSize: 11.5, color: ReportPalette.navy);
-    final parts = <pw.Widget>[
-      k.icon('person', 15),
-      pw.SizedBox(width: 6),
-      if (accountName != null && accountName.isNotEmpty) ...[
-        pw.Text(shapeArabicForPdf(k.texts.client), style: label),
-        pw.SizedBox(width: 4),
-        pw.Text(shapeArabicForPdf(accountName), style: value),
-      ],
-      if (accountName != null && accountName.isNotEmpty && currencyName != null && currencyName.isNotEmpty)
-        pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 10), child: pw.Text('-', style: value)),
-      if (currencyName != null && currencyName.isNotEmpty) ...[
-        pw.Text(shapeArabicForPdf(k.texts.type), style: label),
-        pw.SizedBox(width: 4),
-        pw.Text(shapeArabicForPdf(currencyName), style: value),
-      ],
-    ];
-    return pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 12),
-      child: pw.Center(
-        child: pw.Container(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 7),
-          decoration: pw.BoxDecoration(
-            color: ReportPalette.stripFill,
-            borderRadius: pw.BorderRadius.circular(18),
-            border: pw.Border.all(color: ReportPalette.gold, width: 1),
+  /// Text centred in a box of the given size (shrinks if it does not fit).
+  pw.Widget _fit(pw.Widget text) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: text);
+
+  /// A piece of text placed by reference pixels. [x] is the left or right edge (see [rightEdge]) in
+  /// page px, [yc] the vertical centre. Positions are relative to the page's side margin.
+  pw.Widget _placed(pw.Widget child, {required double x, required double yc, bool rightEdge = false, double h = 26}) => pw.Positioned(
+        left: rightEdge ? null : x * _s - _m,
+        right: rightEdge ? (1024 - x) * _s - _m : null,
+        top: yc * _s - h / 2,
+        child: pw.SizedBox(height: h, child: pw.Column(mainAxisAlignment: pw.MainAxisAlignment.center, children: [child])),
+      );
+
+  pw.TextStyle _t(pw.Font f, double size, PdfColor color) => pw.TextStyle(font: f, fontSize: size, color: color);
+
+  pw.Widget _icon(_Kit k, String name, {double scale = 1}) {
+    final (w, h) = _iconSizes[name]!;
+    return pw.Image(k.icons[name]!, width: w * _s * scale, height: h * _s * scale);
+  }
+
+  /// Page 1: the reference's top part (corner swooshes, gold dividers, phone/mail icons) with the
+  /// live identity text written beside the icons and the round logo in the middle.
+  pw.Widget _fullHeader(_Kit k) {
+    final p = k.personal;
+    final navy = _t(k.bold, 23, ReportPalette.navy);
+    final navyReg = _t(k.regular, 10.5, _textDark);
+    return pw.SizedBox(
+      height: _firstHeaderH,
+      child: pw.Stack(
+        overflow: pw.Overflow.visible,
+        children: [
+          // Arabic block (right side).
+          _placed(pw.Text(shapeArabicForPdf(p.nameAr), style: navy), x: 940, yc: 98, rightEdge: true, h: 36),
+          _placed(pw.Text(shapeArabicForPdf(p.addressAr), style: _t(k.regular, 9.6, _textDark)), x: 940, yc: 138, rightEdge: true),
+          if (p.phone.isNotEmpty) _placed(pw.Text(p.phone, textDirection: pw.TextDirection.ltr, style: navyReg), x: 905, yc: 178, rightEdge: true),
+          if (p.email.isNotEmpty) _placed(pw.Text(p.email, textDirection: pw.TextDirection.ltr, style: navyReg), x: 905, yc: 209, rightEdge: true),
+          // English block (left side).
+          _placed(pw.Text(p.nameEn, textDirection: pw.TextDirection.ltr, style: navy), x: 85, yc: 98, h: 36),
+          _placed(pw.Text(p.addressEn, textDirection: pw.TextDirection.ltr, style: _t(k.regular, 8.8, _textDark)), x: 85, yc: 138),
+          if (p.phone.isNotEmpty) _placed(pw.Text(p.phone, textDirection: pw.TextDirection.ltr, style: navyReg), x: 123, yc: 178),
+          if (p.email.isNotEmpty) _placed(pw.Text(p.email, textDirection: pw.TextDirection.ltr, style: navyReg), x: 123, yc: 209),
+          // Round logo with a gold ring, centred between the two gold dividers.
+          pw.Positioned(
+            left: 512 * _s - 51.75 - _m,
+            top: 120 * _s - 51.75,
+            child: pw.Container(
+              width: 103.5,
+              height: 103.5,
+              decoration: pw.BoxDecoration(shape: pw.BoxShape.circle, border: pw.Border.all(color: ReportPalette.gold, width: 2.6)),
+              child: pw.ClipOval(child: pw.Image(k.logo, fit: pw.BoxFit.cover)),
+            ),
           ),
-          child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: parts),
+        ],
+      ),
+    );
+  }
+
+  /// Pages 2+: only the room the corner swooshes need.
+  pw.Widget _compactHeader(_Kit k) => pw.SizedBox(height: _nextHeaderH);
+
+  pw.Widget _pageFooter(pw.Context context, _Kit k) {
+    const sy = _footerH / 261; // the footer artwork is squeezed a little vertically
+    pw.Widget at(pw.Widget child, {double? left, double? right, required double yc, double h = 26}) => pw.Positioned(
+          left: left,
+          right: right,
+          top: yc * sy - h / 2,
+          child: pw.SizedBox(height: h, child: pw.Column(mainAxisAlignment: pw.MainAxisAlignment.center, children: [child])),
+        );
+    const white = PdfColor.fromInt(0xFFF7F3E8);
+    final date = _formatDate(DateTime.now());
+    return pw.SizedBox(
+      height: _footerH,
+      child: pw.Stack(
+        overflow: pw.Overflow.visible,
+        children: [
+          // Left: "Dyooni - ديوني".
+          at(
+            pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+              pw.Text(shapeArabicForPdf(k.appName), style: _t(k.bold, 16, PdfColors.white)),
+              pw.Text('  -  ', style: _t(k.bold, 16, PdfColors.white)),
+              pw.Text('Dyooni', textDirection: pw.TextDirection.ltr, style: _t(k.bold, 16, PdfColors.white)),
+            ]),
+            left: 58 * _s - _m,
+            yc: 155,
+          ),
+          // Centre: page x / y (the page icon is part of the artwork).
+          at(
+            pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+              pw.Text(shapeArabicForPdf(k.texts.page), style: _t(k.regular, 12, white)),
+              pw.SizedBox(width: 6),
+              pw.Text('${context.pageNumber} / ${context.pagesCount}', textDirection: pw.TextDirection.ltr, style: _t(k.regular, 12, white)),
+            ]),
+            left: 484 * _s - _m,
+            yc: 155,
+          ),
+          // Right: issue date (the calendar icon is part of the artwork).
+          at(
+            pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+              pw.Text(shapeArabicForPdf(k.texts.issueDate), style: _t(k.regular, 11, white)),
+              pw.SizedBox(width: 4),
+              pw.Text(date, textDirection: pw.TextDirection.ltr, style: _t(k.regular, 11, white)),
+            ]),
+            right: (1024 - 975) * _s - _m,
+            yc: 155,
+          ),
+          // Slogan between the two gold lines.
+          pw.Positioned(
+            left: 308 * _s - _m,
+            top: 208 * sy - 14,
+            child: pw.SizedBox(
+              width: 408 * _s,
+              height: 28,
+              child: pw.Center(child: _fit(pw.Text(shapeArabicForPdf(k.texts.slogan), style: _t(k.bold, 14, const PdfColor.fromInt(0xFFF2C14E))))),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  pw.Widget _titleBanner(String title, _Kit k) => pw.Center(
+        child: _art(
+          k,
+          'banner',
+          865,
+          90,
+          child: pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 238 * _s),
+            child: pw.Center(child: _fit(pw.Text(shapeArabicForPdf(title), style: _t(k.bold, 24, PdfColors.white)))),
+          ),
+        ),
+      );
+
+  /// The cream pill under the title: "العميل: …  -  النوع: …" (the person icon is part of the art).
+  pw.Widget _clientPill(_Kit k, {required String accountName, String? currencyName}) {
+    final label = _t(k.bold, 12.5, _textDark);
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 1),
+      child: pw.Center(
+        child: _art(
+          k,
+          'client_pill',
+          635,
+          60,
+          child: pw.Padding(
+            padding: const pw.EdgeInsets.only(left: 85 * _s, right: 130 * _s),
+            child: pw.Center(
+              child: _fit(
+                pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+                  pw.Text(shapeArabicForPdf('${k.texts.client} $accountName'), style: label),
+                  if (currencyName != null && currencyName.isNotEmpty) ...[
+                    pw.Text('   -   ', style: label),
+                    pw.Text(shapeArabicForPdf('${k.texts.type} $currencyName'), style: label),
+                  ],
+                ]),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  /// Three summary cards. RTL order (first = right): total debit (blue), total credit (green),
-  /// final balance (gold).
+  /// Three summary cards, in the reference's order (RTL, first = right): total debit (blue),
+  /// total credit (green), final balance (gold).
   pw.Widget _summaryCards(_Kit k, {required String debit, required String credit, required String balance, required String unit}) {
-    pw.Widget card({
-      required String label,
-      required String value,
-      required String iconName,
-      required List<PdfColor> gradient,
-      required PdfColor border,
-      required PdfColor accent,
-    }) =>
-        pw.Expanded(
-          child: pw.Container(
-            margin: const pw.EdgeInsets.symmetric(horizontal: 4),
-            padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            decoration: pw.BoxDecoration(
-              gradient: pw.LinearGradient(begin: pw.Alignment.topCenter, end: pw.Alignment.bottomCenter, colors: gradient),
-              borderRadius: pw.BorderRadius.circular(12),
-              border: pw.Border.all(color: border, width: 1.2),
-            ),
-            child: pw.Column(
-              mainAxisSize: pw.MainAxisSize.min,
-              children: [
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.center,
-                  mainAxisSize: pw.MainAxisSize.min,
-                  children: [
-                    k.icon(iconName, 15),
-                    pw.SizedBox(width: 5),
-                    pw.Text(shapeArabicForPdf(label), style: pw.TextStyle(font: k.bold, fontSize: 11, color: accent)),
-                  ],
+    pw.Widget card(String art, double w, double cx, PdfColor accent, String label, String value) => _art(
+          k,
+          art,
+          w,
+          152,
+          child: pw.Stack(
+            overflow: pw.Overflow.visible,
+            children: [
+              for (final (yc, content, size, color, font) in [
+                (35.0, label, 13.5, accent, k.bold),
+                (86.0, value, 30.0, const PdfColor.fromInt(0xFF0B1B3B), k.bold),
+                (128.0, unit, 12.0, const PdfColor.fromInt(0xFF0B1B3B), k.bold),
+              ])
+                pw.Positioned(
+                  left: (cx - 85) * _s,
+                  top: (yc - 20) * _s,
+                  child: pw.SizedBox(
+                    width: 170 * _s,
+                    height: 40 * _s,
+                    child: pw.Center(
+                      child: _fit(pw.Text(
+                        content == value ? value : shapeArabicForPdf(content),
+                        textDirection: content == value ? pw.TextDirection.ltr : null,
+                        style: _t(font, size, color),
+                      )),
+                    ),
+                  ),
                 ),
-                pw.SizedBox(height: 4),
-                pw.Text(value, textDirection: pw.TextDirection.ltr, style: pw.TextStyle(font: k.bold, fontSize: 25, color: ReportPalette.navy)),
-                pw.Text(shapeArabicForPdf(unit), style: pw.TextStyle(font: k.bold, fontSize: 10.5, color: accent)),
-              ],
-            ),
+            ],
           ),
         );
 
     return pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 12),
-      child: pw.Row(
-        children: [
-          card(
-            label: k.texts.totalDebit,
-            value: debit,
-            iconName: 'arrow_up',
-            gradient: const [PdfColor.fromInt(0xFFEEF4FD), PdfColor.fromInt(0xFFD7E5F8)],
-            border: const PdfColor.fromInt(0xFF7EA2D8),
-            accent: const PdfColor.fromInt(0xFF123A86),
-          ),
-          card(
-            label: k.texts.totalCredit,
-            value: credit,
-            iconName: 'arrow_down',
-            gradient: const [PdfColor.fromInt(0xFFEFF9F1), PdfColor.fromInt(0xFFD4EEDA)],
-            border: const PdfColor.fromInt(0xFF7BBF8A),
-            accent: const PdfColor.fromInt(0xFF1F7A43),
-          ),
-          card(
-            label: k.texts.finalBalance,
-            value: balance,
-            iconName: 'coins',
-            gradient: const [PdfColor.fromInt(0xFFFFF6DA), PdfColor.fromInt(0xFFF6DC98)],
-            border: ReportPalette.gold,
-            accent: const PdfColor.fromInt(0xFF8A5E10),
-          ),
-        ],
+      padding: const pw.EdgeInsets.only(top: 6),
+      child: pw.Center(
+        child: pw.Row(
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            card('card_blue', 331, 153, const PdfColor.fromInt(0xFF0A2A66), k.texts.totalDebit, debit),
+            pw.SizedBox(width: 9 * _s),
+            card('card_green', 291, 143, const PdfColor.fromInt(0xFF1B6B33), k.texts.totalCredit, credit),
+            pw.SizedBox(width: 9 * _s),
+            card('card_gold', 331, 203, const PdfColor.fromInt(0xFF6B4A0E), k.texts.finalBalance, balance),
+          ],
+        ),
       ),
     );
   }
@@ -443,40 +409,36 @@ class PdfReportService {
   // ───── table pieces ─────
 
   static const _tableBorder = pw.TableBorder(
-    top: pw.BorderSide(color: ReportPalette.gold, width: 1.6),
-    bottom: pw.BorderSide(color: ReportPalette.gold, width: 1.6),
-    left: pw.BorderSide(color: ReportPalette.gold, width: 1.6),
-    right: pw.BorderSide(color: ReportPalette.gold, width: 1.6),
-    horizontalInside: pw.BorderSide(color: ReportPalette.border, width: 0.5),
-    verticalInside: pw.BorderSide(color: ReportPalette.border, width: 0.5),
+    top: pw.BorderSide(color: ReportPalette.gold, width: 2.2),
+    bottom: pw.BorderSide(color: ReportPalette.gold, width: 2.2),
+    left: pw.BorderSide(color: ReportPalette.gold, width: 2.2),
+    right: pw.BorderSide(color: ReportPalette.gold, width: 2.2),
+    horizontalInside: pw.BorderSide(color: PdfColor.fromInt(0xFFD9DCE3), width: 0.7),
+    verticalInside: pw.BorderSide(color: PdfColor.fromInt(0xFFD9DCE3), width: 0.7),
   );
 
-  /// Navy header cell: optional gold/coloured icon + white text.
-  pw.Widget _headerCell(_Kit k, String text, {String? icon}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+  /// Navy header cell: the reference's coloured icon (on the right of the label) + white text.
+  pw.Widget _headerCell(_Kit k, String text, {String? icon, double size = 12.5}) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 10),
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.center,
           mainAxisSize: pw.MainAxisSize.min,
           children: [
-            if (icon != null) ...[k.icon(icon, 12), pw.SizedBox(width: 4)],
-            pw.Flexible(child: pw.Text(shapeArabicForPdf(text), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: k.bold, fontSize: 10.5, color: PdfColors.white))),
+            if (icon != null) ...[_icon(k, icon), pw.SizedBox(width: 5)],
+            pw.Flexible(child: pw.Text(shapeArabicForPdf(text), textAlign: pw.TextAlign.center, style: _t(k.bold, size, PdfColors.white))),
           ],
         ),
       );
 
-  pw.Widget _bodyCell(_Kit k, String text, {bool bold = false, PdfColor? color}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        child: pw.Text(
-          text,
-          textAlign: pw.TextAlign.center,
-          style: pw.TextStyle(font: bold ? k.bold : k.regular, fontSize: 10, color: color ?? PdfColors.black),
-        ),
+  pw.Widget _bodyCell(_Kit k, String text, {bool bold = false, PdfColor? color, double size = 12.5, double vPad = 7}) => pw.Padding(
+        padding: pw.EdgeInsets.symmetric(horizontal: 4, vertical: vPad),
+        child: pw.Text(text, textAlign: pw.TextAlign.center, style: _t(bold ? k.bold : k.regular, size, color ?? _textDark)),
       );
 
   pw.BoxDecoration? _zebra(int i) => i.isOdd ? const pw.BoxDecoration(color: ReportPalette.zebraFill) : null;
 
-  /// The closing "الرصيد الإجمالي" bar (navy, with a gold final-balance cell) — a Row with the same
-  /// flex weights as the table above it, so its cells line up with the columns.
+  /// The closing "الرصيد الإجمالي" bar: navy, gold/white totals and a gold final-balance cell. A Row
+  /// with the same flex weights as the table above it, so the cells line up with the columns.
   pw.Widget _totalBar(
     _Kit k, {
     required int labelFlex,
@@ -484,44 +446,52 @@ class PdfReportService {
     required List<(int flex, String text, bool gold)> cells,
     int fillerFlex = 0,
   }) {
+    const height = 38.0;
     pw.Widget cell(int flex, String text, {required bool gold, required bool last}) => pw.Expanded(
           flex: flex,
           child: pw.Container(
-            height: 30,
+            height: height,
             alignment: pw.Alignment.center,
             decoration: pw.BoxDecoration(
               gradient: last
-                  ? const pw.LinearGradient(begin: pw.Alignment.topCenter, end: pw.Alignment.bottomCenter, colors: [PdfColor.fromInt(0xFFFFF0BE), PdfColor.fromInt(0xFFF1CE63)])
+                  ? const pw.LinearGradient(begin: pw.Alignment.topCenter, end: pw.Alignment.bottomCenter, colors: [PdfColor.fromInt(0xFFFFE9A8), PdfColor.fromInt(0xFFEDB93C)])
                   : null,
               color: last ? null : ReportPalette.navy,
-              border: const pw.Border(left: pw.BorderSide(color: ReportPalette.gold, width: 0.6)),
+              border: const pw.Border(left: pw.BorderSide(color: PdfColor.fromInt(0xFF2A4A86), width: 0.6)),
             ),
             child: pw.Text(
               text,
               textDirection: pw.TextDirection.ltr,
-              style: pw.TextStyle(font: k.bold, fontSize: 12, color: last ? ReportPalette.navy : (gold ? ReportPalette.goldLight : PdfColors.white)),
+              style: _t(k.bold, last ? 17 : 15, last ? ReportPalette.navy : (gold ? ReportPalette.goldLight : PdfColors.white)),
             ),
           ),
         );
 
     return pw.Container(
-      decoration: const pw.BoxDecoration(border: pw.Border(left: pw.BorderSide(color: ReportPalette.gold, width: 1.6), right: pw.BorderSide(color: ReportPalette.gold, width: 1.6), bottom: pw.BorderSide(color: ReportPalette.gold, width: 1.6))),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(
+          left: pw.BorderSide(color: ReportPalette.gold, width: 2.2),
+          right: pw.BorderSide(color: ReportPalette.gold, width: 2.2),
+          bottom: pw.BorderSide(color: ReportPalette.gold, width: 2.2),
+        ),
+      ),
       child: pw.Row(
         children: [
           pw.Expanded(
             flex: labelFlex,
             child: pw.Container(
-              height: 30,
+              height: height,
               color: ReportPalette.navy,
-              alignment: pw.Alignment.center,
+              alignment: pw.Alignment.centerRight,
+              padding: const pw.EdgeInsets.only(right: 20),
               child: pw.Row(
                 mainAxisSize: pw.MainAxisSize.min,
-                children: [k.icon('chart', 14), pw.SizedBox(width: 6), pw.Text(shapeArabicForPdf(label), style: pw.TextStyle(font: k.bold, fontSize: 12.5, color: PdfColors.white))],
+                children: [_icon(k, 'chart'), pw.SizedBox(width: 8), pw.Text(shapeArabicForPdf(label), style: _t(k.bold, 15, PdfColors.white))],
               ),
             ),
           ),
           for (var i = 0; i < cells.length; i++) cell(cells[i].$1, cells[i].$2, gold: cells[i].$3, last: i == cells.length - 1 && fillerFlex == 0),
-          if (fillerFlex > 0) pw.Expanded(flex: fillerFlex, child: pw.Container(height: 30, color: ReportPalette.navy)),
+          if (fillerFlex > 0) pw.Expanded(flex: fillerFlex, child: pw.Container(height: height, color: ReportPalette.navy)),
         ],
       ),
     );
@@ -529,106 +499,92 @@ class PdfReportService {
 
   // ───── notes, stamp, signature ─────
 
-  pw.Widget _labelPill(_Kit k, String text) => pw.Row(
-        mainAxisSize: pw.MainAxisSize.min,
-        children: [
-          pw.Container(width: 26, height: 1.2, color: ReportPalette.gold),
-          pw.SizedBox(width: 4),
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 26, vertical: 5),
-            decoration: pw.BoxDecoration(color: ReportPalette.navy, borderRadius: pw.BorderRadius.circular(14), border: pw.Border.all(color: ReportPalette.gold, width: 1.2)),
-            child: pw.Text(shapeArabicForPdf(text), style: pw.TextStyle(font: k.bold, fontSize: 12.5, color: PdfColors.white)),
-          ),
-          pw.SizedBox(width: 4),
-          pw.Container(width: 26, height: 1.2, color: ReportPalette.gold),
-        ],
+  /// A pill from the reference (with its tapered gold lines) carrying a live label.
+  pw.Widget _pill(_Kit k, String art, double pxW, double pxH, String label) => _art(
+        k,
+        art,
+        pxW,
+        pxH,
+        child: pw.Center(child: _fit(pw.Text(shapeArabicForPdf(label), style: _t(k.bold, 14, PdfColors.white)))),
       );
-
-  pw.Widget _signatureAndStamp(_Kit k, {required String signatureLabel, required String stampLabel}) {
-    if (k.signature == null && k.stamp == null) return pw.SizedBox();
-    pw.Widget column(String label, pw.MemoryImage? image, double height) => pw.Expanded(
-          child: pw.Column(
-            mainAxisSize: pw.MainAxisSize.min,
-            children: [
-              _labelPill(k, label),
-              pw.SizedBox(height: 8),
-              if (image != null) pw.SizedBox(height: height, child: pw.Image(image, fit: pw.BoxFit.contain)) else pw.SizedBox(height: height),
-            ],
-          ),
-        );
-    return pw.Row(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        column(stampLabel, k.stamp, 96), // right
-        pw.Column(
-          mainAxisSize: pw.MainAxisSize.min,
-          children: [
-            pw.Container(width: 1.2, height: 36, color: ReportPalette.gold),
-            pw.SizedBox(height: 3),
-            pw.Transform.rotate(angle: math.pi / 4, child: pw.Container(width: 8, height: 8, color: ReportPalette.gold)),
-            pw.SizedBox(height: 3),
-            pw.Container(width: 1.2, height: 36, color: ReportPalette.gold),
-          ],
-        ),
-        column(signatureLabel, k.signature, 80), // left
-      ],
-    );
-  }
 
   pw.Widget _notesBox(_Kit k) => pw.Stack(
         alignment: pw.Alignment.topCenter,
         children: [
           pw.Container(
             width: double.infinity,
-            margin: const pw.EdgeInsets.only(top: 14),
-            padding: const pw.EdgeInsets.fromLTRB(16, 22, 16, 10),
+            margin: const pw.EdgeInsets.only(top: 25 * _s),
+            padding: const pw.EdgeInsets.fromLTRB(0, 46 * _s, 85, 14),
             decoration: pw.BoxDecoration(
-              color: ReportPalette.stripFill,
-              borderRadius: pw.BorderRadius.circular(14),
-              border: pw.Border.all(color: ReportPalette.gold, width: 1.4),
+              gradient: const pw.LinearGradient(begin: pw.Alignment.topCenter, end: pw.Alignment.bottomCenter, colors: [PdfColor.fromInt(0xFFFFF8E6), PdfColor.fromInt(0xFFFDEBC6)]),
+              borderRadius: pw.BorderRadius.circular(16),
+              border: pw.Border.all(color: ReportPalette.gold, width: 1.8),
             ),
             child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
               mainAxisSize: pw.MainAxisSize.min,
               children: [
-                for (final line in k.texts.notes)
+                for (var i = 0; i < k.texts.notes.length; i++)
                   pw.Padding(
-                    padding: const pw.EdgeInsets.only(top: 3),
+                    padding: const pw.EdgeInsets.only(bottom: 3),
                     child: pw.Row(
                       mainAxisSize: pw.MainAxisSize.min,
                       children: [
-                        k.icon('check', 12),
-                        pw.SizedBox(width: 6),
-                        pw.Text(shapeArabicForPdf(line), style: pw.TextStyle(font: k.regular, fontSize: 10.5, color: ReportPalette.navy)),
+                        _icon(k, i.isEven ? 'check1' : 'check2'),
+                        pw.SizedBox(width: 8),
+                        pw.Text(shapeArabicForPdf(k.texts.notes[i]), style: _t(k.bold, 12, _textDark)),
                       ],
                     ),
                   ),
               ],
             ),
           ),
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 26, vertical: 5),
-            decoration: pw.BoxDecoration(color: ReportPalette.navy, borderRadius: pw.BorderRadius.circular(14), border: pw.Border.all(color: ReportPalette.gold, width: 1.2)),
-            child: pw.Row(
-              mainAxisSize: pw.MainAxisSize.min,
-              children: [
-                pw.Text(shapeArabicForPdf(k.texts.notesTitle), style: pw.TextStyle(font: k.bold, fontSize: 12.5, color: PdfColors.white)),
-                pw.SizedBox(width: 6),
-                k.icon('info', 14),
-              ],
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(right: 0),
+            child: _art(
+              k,
+              'pill_notes',
+              338,
+              62,
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.only(left: 66 * _s, right: 112 * _s),
+                child: pw.Center(child: _fit(pw.Text(shapeArabicForPdf(k.texts.notesTitle), style: _t(k.bold, 14, PdfColors.white)))),
+              ),
             ),
           ),
         ],
       );
 
-  /// End of every report: stamp + signature on one line, the notes box on its own line below them,
-  /// centred on the page. One non-spanning block, so it never splits across two pages.
+  pw.Widget _signatureAndStamp(_Kit k, {required String signatureLabel, required String stampLabel}) {
+    if (k.signature == null && k.stamp == null) return pw.SizedBox();
+    pw.Widget column(pw.Widget pill, pw.MemoryImage? image) => pw.Expanded(
+          child: pw.Column(
+            children: [
+              pill,
+              pw.SizedBox(height: 8),
+              pw.SizedBox(height: 112, child: image == null ? null : pw.Image(image, fit: pw.BoxFit.contain)),
+            ],
+          ),
+        );
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        column(_pill(k, 'pill_stamp', 338, 54, stampLabel), k.stamp), // right
+        pw.SizedBox(width: 48 * _s, height: 230 * _s, child: pw.Image(k.art['divider']!, fit: pw.BoxFit.fill)),
+        column(_pill(k, 'pill_sig', 347, 54, signatureLabel), k.signature), // left
+      ],
+    );
+  }
+
+  /// End of every report, in the reference's order: the notes box, then stamp (right) and
+  /// signature (left) under their pills. One non-spanning block, so it never splits over two pages.
   pw.Widget _closingBlock(_Kit k, {required String signatureLabel, required String stampLabel}) => pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 18),
+        padding: const pw.EdgeInsets.only(top: 12),
         child: pw.Column(
           children: [
+            _notesBox(k),
+            pw.SizedBox(height: 10),
             _signatureAndStamp(k, signatureLabel: signatureLabel, stampLabel: stampLabel),
-            pw.SizedBox(height: 14),
-            pw.Center(child: pw.SizedBox(width: 430, child: _notesBox(k))),
           ],
         ),
       );
@@ -645,7 +601,7 @@ class PdfReportService {
       pw.MultiPage(
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a4,
-          margin: const pw.EdgeInsets.symmetric(horizontal: 26),
+          margin: const pw.EdgeInsets.symmetric(horizontal: _m),
           textDirection: pw.TextDirection.rtl,
           theme: pw.ThemeData.withFont(base: kit.regular, bold: kit.bold),
           buildBackground: (context) => pw.FullPage(
@@ -653,8 +609,17 @@ class PdfReportService {
             child: pw.Stack(
               children: [
                 pw.Positioned.fill(child: pw.Container(color: ReportPalette.pageBg)),
-                pw.Positioned(top: 0, left: 0, right: 0, child: pw.Image(kit.headerImage, height: _headerImageHeight, width: _pageWidth, fit: pw.BoxFit.fill)),
-                pw.Positioned(bottom: 0, left: 0, right: 0, child: pw.Image(kit.footerImage, height: _footerImageHeight, width: _pageWidth, fit: pw.BoxFit.fill)),
+                pw.Positioned(
+                  top: 0,
+                  left: 0,
+                  child: pw.Image(
+                    kit.art[context.pageNumber == 1 ? 'header_first' : 'header_next']!,
+                    width: _pageWidth,
+                    height: context.pageNumber == 1 ? _firstHeaderH : _nextHeaderH,
+                    fit: pw.BoxFit.fill,
+                  ),
+                ),
+                pw.Positioned(bottom: 0, left: 0, child: pw.Image(kit.art['footer']!, width: _pageWidth, height: _footerH, fit: pw.BoxFit.fill)),
               ],
             ),
           ),
@@ -711,8 +676,8 @@ class PdfReportService {
       signatureLabel: signatureLabel,
       stampLabel: stampLabel,
       body: [
-        _summaryCards(k, debit: _money(totalDebit), credit: _money(totalCredit), balance: _money(net), unit: ''),
-        pw.SizedBox(height: 12),
+        _summaryCards(k, debit: _money(totalDebit), credit: _money(totalCredit), balance: _money(net), unit: k.texts.unitFor(null)),
+        pw.SizedBox(height: 10),
         pw.Table(
           border: _tableBorder,
           columnWidths: const {
@@ -726,10 +691,10 @@ class PdfReportService {
               repeat: true,
               decoration: const pw.BoxDecoration(color: ReportPalette.navy),
               children: [
-                _headerCell(k, accountNameHeader, icon: 'person'),
+                _headerCell(k, accountNameHeader, icon: 'doc'),
                 _headerCell(k, balanceHeader, icon: 'coins'),
-                _headerCell(k, directionHeader, icon: 'doc'),
-                _headerCell(k, dateHeader, icon: 'calendar'),
+                _headerCell(k, directionHeader, icon: 'up'),
+                _headerCell(k, dateHeader, icon: 'cal'),
               ],
             ),
             for (var i = 0; i < rows.length; i++)
@@ -772,7 +737,6 @@ class PdfReportService {
     String languageCode = 'ar',
   }) async {
     final k = await _loadKit(personalData: personalData, appName: appName, texts: PdfReportTexts.forLanguage(languageCode));
-    final withAttachments = rows.any((r) => r.transaction.attachmentPath != null || r.transaction.voiceRecording != null);
     final attachmentImages = await _loadAttachments(rows);
     final doc = pw.Document();
 
@@ -789,8 +753,8 @@ class PdfReportService {
 
     // Column weights (RTL: the first column is the right-most). The same numbers drive the table
     // and the closing total bar so their cells line up.
-    const dateW = 20, detailsW = 30, attachW = 40, debitW = 20, creditW = 20, balanceW = 24;
-    final leadingFlex = dateW + detailsW + (withAttachments ? attachW : 0);
+    const dateW = 149, detailsW = 170, attachW = 163, debitW = 155, creditW = 142, balanceW = 194;
+    const leadingFlex = dateW + detailsW + attachW;
 
     _addReportPages(
       doc: doc,
@@ -799,29 +763,29 @@ class PdfReportService {
       signatureLabel: signatureLabel,
       stampLabel: stampLabel,
       body: [
-        _clientPill(k, accountName: accountName, currencyName: currencyName),
-        _summaryCards(k, debit: _money(totalDebit), credit: _money(totalCredit), balance: _money(finalBalance), unit: currencyName ?? ''),
-        pw.SizedBox(height: 12),
+        if (accountName != null && accountName.isNotEmpty) _clientPill(k, accountName: accountName, currencyName: currencyName),
+        _summaryCards(k, debit: _money(totalDebit), credit: _money(totalCredit), balance: _money(finalBalance), unit: k.texts.unitFor(currencyName)),
+        pw.SizedBox(height: 10),
         pw.Table(
           border: _tableBorder,
           columnWidths: {
-            0: const pw.FlexColumnWidth(20),
-            1: const pw.FlexColumnWidth(30),
-            if (withAttachments) 2: const pw.FlexColumnWidth(40),
-            (withAttachments ? 3 : 2): const pw.FlexColumnWidth(20),
-            (withAttachments ? 4 : 3): const pw.FlexColumnWidth(20),
-            (withAttachments ? 5 : 4): const pw.FlexColumnWidth(24),
+            0: const pw.FlexColumnWidth(149),
+            1: const pw.FlexColumnWidth(170),
+            2: const pw.FlexColumnWidth(163),
+            3: const pw.FlexColumnWidth(155),
+            4: const pw.FlexColumnWidth(142),
+            5: const pw.FlexColumnWidth(194),
           },
           children: [
             pw.TableRow(
               repeat: true,
               decoration: const pw.BoxDecoration(color: ReportPalette.navy),
               children: [
-                _headerCell(k, dateHeader, icon: 'calendar'),
+                _headerCell(k, dateHeader, icon: 'cal'),
                 _headerCell(k, detailsHeader, icon: 'doc'),
-                if (withAttachments) _headerCell(k, attachmentsHeader, icon: 'clip'),
-                _headerCell(k, debitHeader, icon: 'up_red'),
-                _headerCell(k, creditHeader, icon: 'down_green'),
+                _headerCell(k, attachmentsHeader, icon: 'clip'),
+                _headerCell(k, debitHeader, icon: 'up'),
+                _headerCell(k, creditHeader, icon: 'down'),
                 _headerCell(k, balanceHeader, icon: 'coins'),
               ],
             ),
@@ -831,8 +795,7 @@ class PdfReportService {
                 children: [
                   _bodyCell(k, _formatDate(rows[i].transaction.date)),
                   _bodyCell(k, shapeArabicForPdf(rows[i].transaction.details ?? '—')),
-                  if (withAttachments)
-                    _attachmentsCell(
+                  _attachmentsCell(
                       k,
                       image: attachmentImages[rows[i].transaction.id],
                       voiceText: rows[i].transaction.voiceRecording != null ? shapeArabicForPdf(voiceLabel) : null,
@@ -894,7 +857,7 @@ class PdfReportService {
               ),
               child: pw.Row(
                 children: [
-                  k.icon('doc', 13),
+                  _icon(k, 'doc', scale: 0.6),
                   pw.SizedBox(width: 6),
                   pw.Expanded(child: pw.Text(shapeArabicForPdf(table.heading!), style: pw.TextStyle(font: k.bold, fontSize: 12.5, color: PdfColors.white))),
                 ],
@@ -907,7 +870,7 @@ class PdfReportService {
               pw.TableRow(
                 repeat: true,
                 decoration: const pw.BoxDecoration(color: ReportPalette.navy),
-                children: [for (final h in table.headers) _headerCell(k, h)],
+                children: [for (final h in table.headers) _headerCell(k, h, size: 10.5)],
               ),
               for (var i = 0; i < table.lines.length; i++)
                 pw.TableRow(
@@ -922,6 +885,8 @@ class PdfReportService {
                         k,
                         shapeArabicForPdf(c < table.lines[i].cells.length ? table.lines[i].cells[c] : ''),
                         bold: table.lines[i].style == ReportLineStyle.total,
+                        size: 10.5,
+                        vPad: 6,
                         color: table.lines[i].style == ReportLineStyle.total ? ReportPalette.navy : null,
                       ),
                   ],
@@ -967,7 +932,7 @@ class PdfReportService {
   /// The "المرفقات" cell: the photo (whole, never cropped) and a "voice recording" note when the
   /// entry has one (audio itself can't live in a PDF). Empty entries show a dash.
   pw.Widget _attachmentsCell(_Kit k, {required pw.MemoryImage? image, required String? voiceText}) {
-    if (image == null && voiceText == null) return _bodyCell(k, '—');
+    if (image == null && voiceText == null) return _bodyCell(k, '—', bold: true);
     return pw.Padding(
       padding: const pw.EdgeInsets.all(6),
       child: pw.Column(
@@ -980,21 +945,20 @@ class PdfReportService {
               child: pw.Image(image, fit: pw.BoxFit.contain),
             ),
           if (image != null && voiceText != null) pw.SizedBox(height: 4),
-          if (voiceText != null) pw.Text(voiceText, style: pw.TextStyle(font: k.regular, fontSize: 9), textAlign: pw.TextAlign.center),
+          if (voiceText != null) pw.Text(voiceText, style: pw.TextStyle(font: k.regular, fontSize: 9.5), textAlign: pw.TextAlign.center),
         ],
       ),
     );
   }
 }
 
-/// Everything a report page needs, loaded once per report (fonts, logo, decorations, icons…).
+/// Everything a report page needs, loaded once per report (fonts, logo, reference artwork, icons…).
 class _Kit {
   const _Kit({
     required this.regular,
     required this.bold,
     required this.logo,
-    required this.headerImage,
-    required this.footerImage,
+    required this.art,
     required this.icons,
     required this.personal,
     required this.appName,
@@ -1006,16 +970,13 @@ class _Kit {
   final pw.Font regular;
   final pw.Font bold;
   final pw.MemoryImage logo;
-  final pw.MemoryImage headerImage;
-  final pw.MemoryImage footerImage;
+  final Map<String, pw.MemoryImage> art;
   final Map<String, pw.MemoryImage> icons;
   final PersonalData personal;
   final String appName;
   final PdfReportTexts texts;
   final pw.MemoryImage? signature;
   final pw.MemoryImage? stamp;
-
-  pw.Widget icon(String name, double size) => pw.Image(icons[name]!, width: size, height: size);
 }
 
 /// The fixed texts of the report design in the two app languages. Kept here so the PDF layer
@@ -1032,6 +993,8 @@ class PdfReportTexts {
     required this.totalCredit,
     required this.finalBalance,
     required this.slogan,
+    required this.unit,
+    required this.localCurrencyName,
   });
 
   final String notesTitle;
@@ -1044,10 +1007,17 @@ class PdfReportTexts {
   final String totalCredit;
   final String finalBalance;
   final String slogan;
+  final String unit; // shown under the card amounts (the reference shows «ريال»)
+  final String localCurrencyName; // the app's name for the local currency («محلي»)
+
+  /// The currency label under the card amounts: «ريال» for the local currency, otherwise the
+  /// currency's own name.
+  String unitFor(String? currencyName) =>
+      currencyName == null || currencyName.isEmpty || currencyName == localCurrencyName ? unit : currencyName;
 
   static const ar = PdfReportTexts(
     notesTitle: 'ملاحظات مهمة',
-    notes: ['هذا التقرير يوضح جميع الحركات المالية حتى تاريخ إصدار التقرير.', 'في حال وجود أي استفسار يرجى التواصل معنا.'],
+    notes: ['هذا التقرير يوضح جميع الحركات المالية لحساب العميل حتى تاريخ إصدار التقرير.', 'في حال وجود أي استفسار يرجى التواصل معنا.'],
     issueDate: 'تاريخ الإصدار:',
     page: 'صفحة',
     client: 'العميل:',
@@ -1056,6 +1026,8 @@ class PdfReportTexts {
     totalCredit: 'إجمالي له',
     finalBalance: 'الرصيد النهائي',
     slogan: 'مع ديوني ... إدارة أسهل لحساباتك',
+    unit: 'ريال',
+    localCurrencyName: 'محلي',
   );
 
   static const en = PdfReportTexts(
@@ -1069,6 +1041,8 @@ class PdfReportTexts {
     totalCredit: 'Total credit',
     finalBalance: 'Final balance',
     slogan: 'With Dyooni ... managing your accounts is easier',
+    unit: 'YER',
+    localCurrencyName: 'Local',
   );
 
   static PdfReportTexts forLanguage(String code) => code.toLowerCase().startsWith('ar') ? ar : en;
